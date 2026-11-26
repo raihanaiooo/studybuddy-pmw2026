@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { AlertCircle, Loader2, Search } from 'lucide-react';
-import { fetchOrders, type OrderRow } from '../../lib/api/orderAdmin';
-import { formatRupiah, groupByBuddy, orderStatusLabel, paymentLabel } from '../../lib/orderView';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { AlertCircle, Loader2, Plus, Search } from 'lucide-react';
+import { fetchLead, fetchOrders, type OrderRow } from '../../lib/api/orderAdmin';
+import { OrderEditorModal } from '../../components/order/OrderEditorModal';
+import { emptyOrderForm, orderFormFromLead, type OrderForm } from '../../lib/orderInput';
+import { formatRupiah, groupByBuddy, orderStatusLabel, paymentLabel, todayWib } from '../../lib/orderView';
 import { sortItems, type SortDir } from '../../lib/sortList';
 import { SortControl } from '../../components/ui/SortControl';
 
@@ -41,6 +43,23 @@ export function OrderPage() {
       .finally(() => setLoading(false));
   }, []);
 
+  // "Jadikan Order" di Calon Pelanggan membuka form lewat ?lead=<id>.
+  const [params, setParams] = useSearchParams();
+  const leadId = params.get('lead');
+  const [draft, setDraft] = useState<OrderForm | null>(null);
+
+  useEffect(() => {
+    if (!leadId) return;
+    fetchLead(leadId)
+      .then((lead) => (lead ? setDraft(orderFormFromLead(lead, todayWib())) : setError('Calon pelanggan tidak ditemukan')))
+      .catch((e) => setError(e instanceof Error ? e.message : 'Gagal memuat calon pelanggan'));
+  }, [leadId]);
+
+  function closeForm() {
+    setDraft(null);
+    if (leadId) setParams({}, { replace: true });
+  }
+
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     const list = rows.filter(
@@ -65,10 +84,17 @@ export function OrderPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-extrabold text-[var(--ink)]">Order</h1>
-        <p className="text-sm text-[var(--mute)]">Order resmi (nomor FO) beserta sesi, tutor, dan pembayarannya.</p>
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-extrabold text-[var(--ink)]">Order</h1>
+          <p className="text-sm text-[var(--mute)]">Order resmi (nomor FO) beserta sesi, tutor, dan pembayarannya.</p>
+        </div>
+        <button type="button" className="btn btn-p self-start" onClick={() => setDraft(emptyOrderForm(todayWib()))}>
+          <Plus size={18} /> Tambah Order
+        </button>
       </div>
+
+      {draft && <OrderEditorModal initial={draft} onClose={closeForm} onSaved={(id) => navigate(`/order/${id}`)} />}
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         {[

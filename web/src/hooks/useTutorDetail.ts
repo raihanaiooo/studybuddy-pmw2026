@@ -10,7 +10,7 @@ import {
 export function useTutorDetail(tutorId: string | undefined) {
   const [tutor, setTutor] = useState<Tutor | null>(null);
   const [documents, setDocuments] = useState<TutorDocument[]>([]);
-  const [priv, setPriv] = useState<TutorPrivate>({ whatsapp: null, email: null, payout_account: null });
+  const [priv, setPriv] = useState<TutorPrivate>({ whatsapp: null, email: null, payout_account: null, meet_links: [] });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [updating, setUpdating] = useState(false);

@@ -207,6 +207,13 @@ export function TutorDetailPage() {
           <div><p className="text-xs text-[var(--mute)] mb-1">WhatsApp</p><p className="text-[var(--ink)]">{priv.whatsapp || '-'}</p></div>
           <div><p className="text-xs text-[var(--mute)] mb-1">Email</p><p className="text-[var(--ink)] break-all">{priv.email || '-'}</p></div>
           <div><p className="text-xs text-[var(--mute)] mb-1">Rekening / e-wallet</p><p className="text-[var(--ink)]">{priv.payout_account || '-'}</p></div>
+          <div>
+            <p className="text-xs text-[var(--mute)] mb-1">Link Google Meet</p>
+            {priv.meet_links.length === 0 && <p className="text-[var(--ink)]">-</p>}
+            {priv.meet_links.map((l) => (
+              <a key={l} href={l} target="_blank" rel="noreferrer" className="block text-[var(--blue)] hover:underline break-all">{l}</a>
+            ))}
+          </div>
         </div>
       </div>
 

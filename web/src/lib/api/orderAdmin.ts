@@ -67,3 +67,69 @@ export async function fetchOrderDetail(id: string): Promise<OrderDetail | null> 
   for (const r of [sum, ses, adj, pay]) if (r.error) throw r.error;
   return { order, summary: sum.data, sessions: ses.data ?? [], adjustments: adj.data ?? [], payments: pay.data ?? [] };
 }
+
+// ---------- Input dari web admin. Penghapusan selalu lewat deleted_at. ----------
+
+export interface TutorChoice {
+  id: string;
+  full_name: string;
+  meet_links: string[];
+}
+
+/** Tutor yang bisa ditugaskan, beserta link GMeet tetapnya. */
+export async function fetchTutorChoices(): Promise<TutorChoice[]> {
+  const [tutors, priv] = await Promise.all([
+    supabase.from('tutors').select('id, full_name').order('full_name'),
+    supabase.from('tutor_private').select('*'),
+  ]);
+  if (tutors.error) throw tutors.error;
+  if (priv.error) throw priv.error;
+  const links = new Map((priv.data ?? []).map((p: any) => [p.tutor_id, p.meet_links ?? []]));
+  return (tutors.data ?? []).map((t: any) => ({ id: t.id, full_name: t.full_name, meet_links: links.get(t.id) ?? [] }));
+}
+
+export async function createOrder(value: Record<string, unknown>): Promise<string> {
+  const { data, error } = await supabase.from('orders').insert(value).select('id').single();
+  if (error) throw error;
+  return data.id as string;
+}
+
+export async function updateOrder(id: string, value: Record<string, unknown>): Promise<void> {
+  const { error } = await supabase.from('orders').update(value).eq('id', id);
+  if (error) throw error;
+}
+
+export type ChildTable = 'order_sessions' | 'order_adjustments' | 'order_payments';
+
+export async function softDelete(table: ChildTable | 'orders', id: string): Promise<void> {
+  const { error } = await supabase.from(table).update({ deleted_at: new Date().toISOString() }).eq('id', id);
+  if (error) throw error;
+}
+
+export async function insertOrderRow(table: ChildTable, value: Record<string, unknown>): Promise<void> {
+  const { error } = await supabase.from(table).insert(value);
+  if (error) throw error;
+}
+
+export async function updateSession(id: string, value: Record<string, unknown>): Promise<void> {
+  const { error } = await supabase.from('order_sessions').update(value).eq('id', id);
+  if (error) throw error;
+}
+
+export async function fetchLead(id: string) {
+  const { data, error } = await supabase.from('manual_orders').select('*').eq('id', id).maybeSingle();
+  if (error) throw error;
+  return data;
+}
+
+/** Order yang sudah dibuat dari tiap calon pelanggan (lead_id -> order). */
+export async function fetchOrdersByLead(): Promise<Map<string, { id: string; form_no: string }>> {
+  const { data, error } = await supabase.from('orders').select('id, form_no, lead_id').not('lead_id', 'is', null).is('deleted_at', null);
+  if (error) throw error;
+  return new Map((data ?? []).map((o: any) => [o.lead_id, { id: o.id, form_no: o.form_no }]));
+}
+
+export async function markLeadDone(id: string): Promise<void> {
+  const { error } = await supabase.from('manual_orders').update({ status: 'done' }).eq('id', id);
+  if (error) throw error;
+}

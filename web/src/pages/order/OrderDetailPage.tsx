@@ -1,7 +1,15 @@
-import { useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
-import { AlertCircle, ArrowLeft, Loader2 } from 'lucide-react';
-import { fetchOrderDetail, type OrderDetail } from '../../lib/api/orderAdmin';
+import { useCallback, useEffect, useState } from 'react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import { AlertCircle, ArrowLeft, Check, Loader2, Pencil, Plus, Trash2 } from 'lucide-react';
+import {
+  fetchOrderDetail, fetchTutorChoices, softDelete, updateOrder, updateSession,
+  type OrderDetail, type TutorChoice,
+} from '../../lib/api/orderAdmin';
+import { OrderEditorModal } from '../../components/order/OrderEditorModal';
+import { SessionModal } from '../../components/order/SessionModal';
+import { MoneyModal } from '../../components/order/MoneyModal';
+import { allocatedSessions, amountText, orderFormFromOrder, orderSaveMessage, unpaidWarning } from '../../lib/orderInput';
+import { askConfirm, showAlert } from '../../lib/dialogs';
 import { formatRupiah, orderStatusLabel, paymentLabel, sessionStatusLabel } from '../../lib/orderView';
 
 const KIND_LABEL: Record<string, string> = { extend: 'Extend', bonus_tutor: 'Bonus tutor', potongan: 'Potongan', refund: 'Refund' };
@@ -9,6 +17,22 @@ const KIND_LABEL: Record<string, string> = { extend: 'Extend', bonus_tutor: 'Bon
 function dateLabel(d: string | null) {
   if (!d) return '-';
   return new Date(d.length === 10 ? d + 'T00:00:00' : d).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
+}
+
+type Dialog = { type: 'order' } | { type: 'session'; session: any | null } | { type: 'payment' } | { type: 'adjustment' };
+
+function IconButton({ label, onClick, children, danger }: { label: string; onClick: () => void; children: React.ReactNode; danger?: boolean }) {
+  return (
+    <button
+      type="button"
+      title={label}
+      aria-label={label}
+      onClick={onClick}
+      className={`btn !py-1.5 !px-2.5 border-transparent shadow-none ${danger ? 'text-[#991B1B] hover:bg-[#FEE2E2]' : 'text-[var(--blue)] hover:bg-[var(--hov)]'}`}
+    >
+      {children}
+    </button>
+  );
 }
 
 function Info({ label, children }: { label: string; children: React.ReactNode }) {
@@ -26,13 +50,51 @@ export function OrderDetailPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
+  const navigate = useNavigate();
+  const [tutors, setTutors] = useState<TutorChoice[]>([]);
+  const [dialog, setDialog] = useState<Dialog | null>(null);
+
+  const load = useCallback(() => {
     if (!id) return;
     fetchOrderDetail(id)
       .then((d) => (d ? setData(d) : setError('Order tidak ditemukan')))
       .catch((e) => setError(e instanceof Error ? e.message : 'Gagal memuat order'))
       .finally(() => setLoading(false));
   }, [id]);
+
+  useEffect(load, [load]);
+
+  useEffect(() => {
+    fetchTutorChoices()
+      .then(setTutors)
+      .catch((e) => showAlert(`Daftar tutor gagal dimuat: ${orderSaveMessage(e)}`));
+  }, []);
+
+  function saved() {
+    setDialog(null);
+    load();
+  }
+
+  /** Jalankan satu perubahan, tampilkan galatnya, lalu muat ulang. */
+  async function run(action: () => Promise<void>, question: string) {
+    if (!(await askConfirm(question))) return;
+    try {
+      await action();
+      load();
+    } catch (e) {
+      await showAlert(orderSaveMessage(e as { code?: string; message?: string }));
+    }
+  }
+
+  async function removeOrder() {
+    if (!(await askConfirm(`Hapus order ${data?.order.form_no}? Order hilang dari daftar, datanya tetap tersimpan di database.`))) return;
+    try {
+      await softDelete('orders', id!);
+      navigate('/order');
+    } catch (e) {
+      await showAlert(orderSaveMessage(e as { code?: string; message?: string }));
+    }
+  }
 
   if (loading) {
     return (
@@ -53,6 +115,11 @@ export function OrderDetailPage() {
 
   const { order: o, summary: s, sessions, adjustments, payments } = data;
   const statusCls = o.status === 'done' ? 'b-done' : o.status === 'batal' ? 'b-no' : 'b-pending';
+  const allocated = allocatedSessions(sessions);
+  const extend = adjustments.filter((a) => a.kind === 'extend').reduce((sum, a) => sum + Number(a.amount), 0);
+  const due = Math.max(Math.round((Number(o.total_price) + extend - Number(s?.paid_total ?? 0)) * 100) / 100, 0);
+  const warning = o.status === 'batal' ? null : unpaidWarning(s?.payment_status, sessions.some((x) => x.status === 'terjadwal' && x.recipient !== 'kas'));
+  const editingSession = dialog?.type === 'session' ? dialog.session : null;
 
   return (
     <div className="space-y-6">
@@ -65,8 +132,54 @@ export function OrderDetailPage() {
           <span className={`badge ${statusCls}`}><i />{orderStatusLabel(o.status)}</span>
           {s?.is_expired && <span className="badge b-no"><i />Hangus</span>}
         </div>
-        <p className="text-[var(--mute)]">{o.buddy_name}</p>
+        <p className="text-[var(--mute)]">
+          {[o.buddy_name, o.age ? `${o.age} tahun` : null, o.grade, o.school].filter(Boolean).join(' · ')}
+        </p>
+        <div className="flex flex-wrap gap-2 mt-3">
+          <button type="button" className="btn" onClick={() => setDialog({ type: 'order' })}><Pencil size={16} /> Ubah order</button>
+          {o.whatsapp && <a className="btn" href={`https://wa.me/${o.whatsapp}`} target="_blank" rel="noreferrer">Chat WA</a>}
+          {o.status !== 'done' && (
+            <button
+              type="button"
+              className="btn"
+              onClick={() =>
+                run(
+                  () => updateOrder(o.id, { status: o.status === 'batal' ? 'progress' : 'batal' }),
+                  o.status === 'batal' ? 'Aktifkan lagi order ini?' : 'Batalkan order ini?'
+                )
+              }
+            >
+              {o.status === 'batal' ? 'Aktifkan lagi' : 'Batalkan order'}
+            </button>
+          )}
+          <button type="button" className="btn text-[#991B1B]" onClick={removeOrder}><Trash2 size={16} /> Hapus</button>
+        </div>
       </div>
+
+      {warning && (
+        <div className="bg-[#FEF3C7] border border-[#FCD34D] rounded-xl p-4 text-sm text-[#92400E] flex items-start gap-2">
+          <AlertCircle size={18} className="shrink-0 mt-0.5" />
+          <span>{warning}</span>
+        </div>
+      )}
+
+      {dialog?.type === 'order' && (
+        <OrderEditorModal initial={orderFormFromOrder(o)} editing={{ id: o.id, record: o, allocated }} onClose={() => setDialog(null)} onSaved={saved} />
+      )}
+      {dialog?.type === 'session' && (
+        <SessionModal
+          orderId={o.id}
+          session={editingSession}
+          remaining={o.sessions_total - allocatedSessions(sessions, editingSession?.id)}
+          tutors={tutors}
+          paymentStatus={s?.payment_status ?? null}
+          onClose={() => setDialog(null)}
+          onSaved={saved}
+        />
+      )}
+      {(dialog?.type === 'payment' || dialog?.type === 'adjustment') && (
+        <MoneyModal type={dialog.type} orderId={o.id} suggested={due > 0 ? amountText(due) : ''} tutors={tutors} onClose={() => setDialog(null)} onSaved={saved} />
+      )}
 
       <div className="card p-5 grid grid-cols-2 lg:grid-cols-4 gap-4">
         <Info label="Layanan">{o.service_name}</Info>
@@ -94,7 +207,12 @@ export function OrderDetailPage() {
       </div>
 
       <section className="space-y-2">
-        <h2 className="font-bold text-[var(--ink)]">Sesi per tutor</h2>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="font-bold text-[var(--ink)]">Sesi per tutor <span className="font-normal text-sm text-[var(--mute)]">({allocated} dari {o.sessions_total} sudah dibagikan)</span></h2>
+          {allocated < o.sessions_total && o.status !== 'batal' && (
+            <button type="button" className="btn btn-p" onClick={() => setDialog({ type: 'session', session: null })}><Plus size={16} /> Tambah sesi</button>
+          )}
+        </div>
         <div className="card overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
@@ -106,11 +224,12 @@ export function OrderDetailPage() {
                 <th className="p-3 font-semibold text-right">Jumlah</th>
                 <th className="p-3 font-semibold text-right">Bagian tutor ({sessions.find((x) => x.recipient !== 'kas')?.tutor_pct ?? 70}%)</th>
                 <th className="p-3 font-semibold">Status</th>
+                <th className="p-3 font-semibold text-right">Aksi</th>
               </tr>
             </thead>
             <tbody>
               {sessions.length === 0 && (
-                <tr><td colSpan={7} className="p-6 text-center text-[var(--mute)]">Belum ada sesi.</td></tr>
+                <tr><td colSpan={8} className="p-6 text-center text-[var(--mute)]">Belum ada sesi.</td></tr>
               )}
               {sessions.map((x) => (
                 <tr key={x.id} className="border-b border-[var(--line)] last:border-0">
@@ -122,11 +241,24 @@ export function OrderDetailPage() {
                     )}
                   </td>
                   <td className="p-3">{x.sessions_count}{x.duration_minutes ? ` × ${x.duration_minutes} mnt` : ''}</td>
-                  <td className="p-3 text-[var(--mute)]">{x.session_date ? dateLabel(x.session_date) : x.date_note ?? '-'}</td>
+                  <td className="p-3 text-[var(--mute)]">
+                    {x.session_date ? dateLabel(x.session_date) : x.date_note ?? '-'}
+                    {x.start_time && <span className="block text-xs">{x.start_time.slice(0, 5)} {x.tz}</span>}
+                    {x.meet_link && <a href={x.meet_link} target="_blank" rel="noreferrer" className="block text-xs font-semibold text-[var(--blue)] hover:underline">Buka GMeet</a>}
+                  </td>
                   <td className="p-3 text-right whitespace-nowrap">{formatRupiah(x.rate)}</td>
                   <td className="p-3 text-right font-semibold whitespace-nowrap">{formatRupiah(x.amount)}</td>
                   <td className="p-3 text-right whitespace-nowrap">{formatRupiah((Number(x.amount) * Number(x.tutor_pct)) / 100)}</td>
                   <td className="p-3"><span className={`badge ${x.status === 'selesai' ? 'b-done' : x.status === 'batal' ? 'b-no' : 'b-pending'}`}><i />{sessionStatusLabel(x.status)}</span></td>
+                  <td className="p-3">
+                    <div className="flex justify-end gap-1">
+                      {x.status === 'terjadwal' && (
+                        <IconButton label="Tandai selesai" onClick={() => run(() => updateSession(x.id, { status: 'selesai' }), 'Tandai sesi ini selesai?')}><Check size={16} /></IconButton>
+                      )}
+                      <IconButton label="Ubah sesi" onClick={() => setDialog({ type: 'session', session: x })}><Pencil size={16} /></IconButton>
+                      <IconButton label="Hapus sesi" danger onClick={() => run(() => softDelete('order_sessions', x.id), 'Hapus sesi ini?')}><Trash2 size={16} /></IconButton>
+                    </div>
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -136,7 +268,10 @@ export function OrderDetailPage() {
 
       <div className="grid lg:grid-cols-2 gap-6">
         <section className="space-y-2">
-          <h2 className="font-bold text-[var(--ink)]">Penyesuaian</h2>
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="font-bold text-[var(--ink)]">Penyesuaian</h2>
+            <button type="button" className="btn" onClick={() => setDialog({ type: 'adjustment' })}><Plus size={16} /> Tambah</button>
+          </div>
           <div className="card divide-y divide-[var(--line)]">
             {adjustments.length === 0 && <p className="p-5 text-sm text-[var(--mute)]">Tidak ada extend, bonus, potongan, atau refund.</p>}
             {adjustments.map((a) => (
@@ -145,14 +280,20 @@ export function OrderDetailPage() {
                   <p className="font-semibold text-[var(--ink)]">{KIND_LABEL[a.kind] ?? a.kind}{a.tutors?.full_name ? ` · ${a.tutors.full_name}` : ''}</p>
                   {a.note && <p className="text-xs text-[var(--mute)] mt-0.5">{a.note}</p>}
                 </div>
-                <p className="font-bold whitespace-nowrap">{formatRupiah(a.amount)}</p>
+                <div className="flex items-center gap-2">
+                  <p className="font-bold whitespace-nowrap">{formatRupiah(a.amount)}</p>
+                  <IconButton label="Hapus penyesuaian" danger onClick={() => run(() => softDelete('order_adjustments', a.id), 'Hapus penyesuaian ini?')}><Trash2 size={16} /></IconButton>
+                </div>
               </div>
             ))}
           </div>
         </section>
 
         <section className="space-y-2">
-          <h2 className="font-bold text-[var(--ink)]">Pembayaran pelanggan</h2>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="font-bold text-[var(--ink)]">Pembayaran pelanggan {due > 0 && <span className="font-normal text-sm text-[var(--mute)]">(sisa {formatRupiah(due)})</span>}</h2>
+            <button type="button" className="btn" onClick={() => setDialog({ type: 'payment' })}><Plus size={16} /> Catat</button>
+          </div>
           <div className="card divide-y divide-[var(--line)]">
             {payments.length === 0 && <p className="p-5 text-sm text-[var(--mute)]">Belum ada pembayaran tercatat.</p>}
             {payments.map((p) => (
@@ -161,7 +302,10 @@ export function OrderDetailPage() {
                   <p className="font-semibold text-[var(--ink)]">{dateLabel(p.paid_at)} · {p.method}</p>
                   {p.note && <p className="text-xs text-[var(--mute)] mt-0.5">{p.note}</p>}
                 </div>
-                <p className="font-bold whitespace-nowrap">{formatRupiah(p.amount)}</p>
+                <div className="flex items-center gap-2">
+                  <p className="font-bold whitespace-nowrap">{formatRupiah(p.amount)}</p>
+                  <IconButton label="Hapus pembayaran" danger onClick={() => run(() => softDelete('order_payments', p.id), 'Hapus pembayaran ini?')}><Trash2 size={16} /></IconButton>
+                </div>
               </div>
             ))}
           </div>

@@ -22,6 +22,7 @@ export interface TutorPrivate {
   whatsapp: string | null;
   email: string | null;
   payout_account: string | null;
+  meet_links: string[];
 }
 
 export type DocumentType =

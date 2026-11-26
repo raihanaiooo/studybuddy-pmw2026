@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { fetchOrdersByLead } from '../lib/api/orderAdmin';
 import { supabase } from '../lib/supabase';
 import { SortControl } from '../components/ui/SortControl';
 import { sortItems, type SortDir } from '../lib/sortList';
@@ -32,6 +34,13 @@ export function OrderListPage() {
   const [filter, setFilter] = useState<FilterStatus>('all');
   const [search, setSearch] = useState('');
   const [sort, setSort] = useState<{ key: string; dir: SortDir }>({ key: 'created_at', dir: 'desc' });
+
+  const [madeOrders, setMadeOrders] = useState(new Map<string, { id: string; form_no: string }>());
+
+  useEffect(() => {
+    // Bila gagal dibaca, tombol "Jadikan Order" tetap tampil.
+    fetchOrdersByLead().then(setMadeOrders).catch(() => undefined);
+  }, []);
 
   const fetchOrders = async () => {
     // Sertakan hasil tes dan paket yang disarankan; bila relasi tidak terbaca, jatuh ke daftar polos.
@@ -237,6 +246,15 @@ export function OrderListPage() {
                     </td>
                     <td className="text-right whitespace-nowrap">
                       <div className="flex items-center justify-end gap-2">
+                        {madeOrders.has(o.id) ? (
+                          <Link to={`/order/${madeOrders.get(o.id)!.id}`} className="text-xs font-bold text-[var(--blue)] hover:underline">
+                            {madeOrders.get(o.id)!.form_no}
+                          </Link>
+                        ) : (
+                          <Link to={`/order?lead=${o.id}`} className="btn !py-1.5 !px-2.5 text-xs">
+                            Jadikan Order
+                          </Link>
+                        )}
                         <a
                           href={`https://wa.me/${o.whatsapp
                             .replace(/\D/g, '')
