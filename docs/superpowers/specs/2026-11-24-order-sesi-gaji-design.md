@@ -247,3 +247,10 @@ menyimpan berkas halaman mobile yang ditahan, selama mengikuti aturan bisnis bag
 - "Beban Lain-lain" di slip = potongan atas honor tutor bila muncul (mis. biaya admin); sekarang bagiannya kosong. Cara mencatatnya diputuskan di tahap 5.
 - Bundling SNBT bernama "Ready for SNBT" (harga dan jumlah sesi belum diketahui).
 - Belum dijawab: bagian tim inti 30% atau 20%.
+
+## 14. Hapus aman di Calon Pelanggan dan Konten (disetujui Rifky 2026-11-29)
+
+- Pendekatan: (A) tandai `deleted_at` + filter "Terhapus" + tombol Pulihkan [dipilih]; (B) tanda saja, pulihkan lewat SQL; (C) tanpa tombol hapus (status batal / sembunyikan).
+- Tabel: `manual_orders`, `testimonials`, `universities`. Tidak ada hapus permanen di web.
+- Konten yang dihapus ikut disembunyikan dari landing (`is_published`/`is_active` = false); setelah dipulihkan tetap tersembunyi.
+- SQL hanya menambah kolom (migration 014), dijalankan sebelum tombol hapus baru dipakai. Hak akses tidak diubah.

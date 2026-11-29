@@ -6,6 +6,8 @@ import { SortControl } from '../components/ui/SortControl';
 import { sortItems, type SortDir } from '../lib/sortList';
 
 import { OrderFormModal } from '../components/order/OrderFormModal';
+import { removeRow, restoreRow } from '../lib/api/softDelete';
+import { softDeleteMessage, splitDeleted } from '../lib/softDelete';
 import { describeOrderOrigin } from '../lib/orderOrigin';
 import {
   MessageCircle,
@@ -16,14 +18,15 @@ import {
   Search,
 } from 'lucide-react';
 
-type FilterStatus = 'all' | 'pending' | 'follow_up' | 'done' | 'cancelled';
-type FilterTab = 'all' | 'pending' | 'follow_up' | 'done';
+type FilterStatus = 'all' | 'pending' | 'follow_up' | 'done' | 'cancelled' | 'deleted';
+type FilterTab = 'all' | 'pending' | 'follow_up' | 'done' | 'deleted';
 
 const filterLabels: Record<FilterTab, string> = {
   all: 'Semua',
   pending: 'Pending',
   follow_up: 'Follow Up',
   done: 'Done',
+  deleted: 'Terhapus',
 };
 
 export function OrderListPage() {
@@ -66,21 +69,37 @@ export function OrderListPage() {
   };
 
   const handleDelete = async (id: string) => {
-    if (await (window.confirm as any)('Yakin mau hapus orderan ini?')) {
-      await supabase.from('manual_orders').delete().eq('id', id);
+    if (!(await (window.confirm as any)('Hapus calon pelanggan ini? Datanya bisa dipulihkan dari filter Terhapus.'))) return;
+    try {
+      await removeRow('manual_orders', id);
       fetchOrders();
+    } catch (e) {
+      await (window.alert as any)('Gagal menghapus: ' + softDeleteMessage(e as { message?: string }));
     }
   };
 
-  const counts = {
-    all: orders.length,
-    pending: orders.filter((o) => o.status === 'pending').length,
-    follow_up: orders.filter((o) => o.status === 'follow_up').length,
-    done: orders.filter((o) => o.status === 'done').length,
+  const handleRestore = async (id: string) => {
+    try {
+      await restoreRow('manual_orders', id);
+      fetchOrders();
+    } catch (e) {
+      await (window.alert as any)('Gagal memulihkan: ' + softDeleteMessage(e as { message?: string }));
+    }
   };
 
-  const filteredOrders = sortItems(orders.filter((o) => {
-    const matchStatus = filter === 'all' || o.status === filter;
+  const { active, deleted } = splitDeleted<any>(orders);
+  const showingDeleted = filter === 'deleted';
+
+  const counts = {
+    all: active.length,
+    pending: active.filter((o) => o.status === 'pending').length,
+    follow_up: active.filter((o) => o.status === 'follow_up').length,
+    done: active.filter((o) => o.status === 'done').length,
+    deleted: deleted.length,
+  };
+
+  const filteredOrders = sortItems((showingDeleted ? deleted : active).filter((o) => {
+    const matchStatus = filter === 'all' || showingDeleted || o.status === filter;
     const matchSearch = (o.name + o.subject)
       .toLowerCase()
       .includes(search.toLowerCase());
@@ -156,7 +175,7 @@ export function OrderListPage() {
 
         {/* Pill filter */}
         <div className="flex flex-wrap gap-2">
-          {(['all', 'pending', 'follow_up', 'done'] as FilterTab[]).map(
+          {(['all', 'pending', 'follow_up', 'done', 'deleted'] as FilterTab[]).map(
             (status) => (
               <button
                 key={status}
@@ -234,6 +253,7 @@ export function OrderListPage() {
                     </td>
                     <td>
                       <select
+                        disabled={showingDeleted}
                         value={o.status}
                         onChange={(e) => updateStatus(o.id, e.target.value)}
                         className="inp !w-auto !py-1 !text-[13px] font-semibold border-none bg-transparent"
@@ -246,6 +266,12 @@ export function OrderListPage() {
                     </td>
                     <td className="text-right whitespace-nowrap">
                       <div className="flex items-center justify-end gap-2">
+                        {showingDeleted ? (
+                          <button type="button" onClick={() => handleRestore(o.id)} className="btn !py-1.5 !px-2.5 text-xs">
+                            Pulihkan
+                          </button>
+                        ) : (
+                          <>
                         {madeOrders.has(o.id) ? (
                           <Link to={`/order/${madeOrders.get(o.id)!.id}`} className="text-xs font-bold text-[var(--blue)] hover:underline">
                             {madeOrders.get(o.id)!.form_no}
@@ -285,6 +311,8 @@ export function OrderListPage() {
                         >
                           <Trash2 size={16} />
                         </button>
+                          </>
+                        )}
                       </div>
                     </td>
                   </tr>
