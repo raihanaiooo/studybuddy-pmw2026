@@ -1,4 +1,5 @@
 import { supabase } from '../supabase';
+import { documentLocation } from '../acceptApplicant';
 import type {
   Tutor,
   TutorDocument,
@@ -82,11 +83,10 @@ export async function updateDocumentStatus(
 
 export async function getSignedUrl(
   filePath: string,
+  storageBucket?: string | null,
   expiresIn = 3600
 ): Promise<string> {
-  const bucket = 'documents';
-  const idx = filePath.indexOf(`/${bucket}/`);
-  const path = idx >= 0 ? filePath.substring(idx + bucket.length + 2) : filePath;
+  const { bucket, path } = documentLocation(filePath, storageBucket);
 
   const { data, error } = await supabase.storage
     .from(bucket)

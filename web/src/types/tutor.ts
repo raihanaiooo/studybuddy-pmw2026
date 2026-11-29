@@ -42,6 +42,8 @@ export interface TutorDocument {
   jenis_dokumen: DocumentType;
   label: string | null;
   file_url: string | null;
+  /** Bucket penyimpanan berkas; kosong berarti 'documents'. */
+  storage_bucket?: string | null;
   status: DocumentStatus;
   rejection_note: string | null;
   uploaded_at: string | null;
