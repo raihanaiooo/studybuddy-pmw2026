@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { AlertCircle, Check, Loader2, Pencil, Search } from 'lucide-react';
 import { fetchSchedule, fetchTutorChoices, updateSession, type ScheduleSession, type TutorChoice } from '../lib/api/orderAdmin';
 import { SessionModal } from '../components/order/SessionModal';
@@ -27,7 +27,9 @@ export function SchedulePage() {
   const [tutors, setTutors] = useState<TutorChoice[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [tab, setTab] = useState<ScheduleTab>('today');
+  const [params] = useSearchParams();
+  // Dashboard bisa membuka tab tertentu lewat ?tab=
+  const [tab, setTab] = useState<ScheduleTab>(() => TABS.find((t) => t.key === params.get('tab'))?.key ?? 'today');
   const [search, setSearch] = useState('');
   const [editing, setEditing] = useState<ScheduleSession | null>(null);
   const today = todayWib();
