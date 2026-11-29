@@ -3,6 +3,7 @@ import { Portal } from '../ui/Portal';
 import { JENJANG_OPTIONS, SUBJECT_OPTIONS } from '../../lib/tutorApplication';
 import { saveTutorProfile } from '../../lib/api/tutor';
 import { validateTutorProfile, type TutorProfileErrors } from '../../lib/tutorProfile';
+import { orderSaveMessage } from '../../lib/orderInput';
 import type { Tutor, TutorPrivate } from '../../types/tutor';
 
 interface Props {
@@ -90,7 +91,7 @@ export function TutorEditModal({ tutor, priv, onClose, onSaved }: Props) {
       onSaved();
       onClose();
     } catch (err: any) {
-      setError(err?.message ?? 'Gagal menyimpan');
+      setError(orderSaveMessage(err));
     } finally {
       setSaving(false);
     }

@@ -43,3 +43,8 @@ export function groupByBuddy(rows: ReadonlyArray<{ buddy_name: string; total_pri
   }
   return [...map.values()];
 }
+
+/** Tanggal hari ini di WIB, bentuk YYYY-MM-DD. */
+export function todayWib(now: Date = new Date()): string {
+  return now.toLocaleDateString('en-CA', { timeZone: 'Asia/Jakarta' });
+}

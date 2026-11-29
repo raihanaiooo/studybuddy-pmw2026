@@ -99,7 +99,7 @@ export async function getSignedUrl(
 export async function fetchTutorPrivate(tutorId: string): Promise<TutorPrivate> {
   const { data, error } = await supabase
     .from('tutor_private')
-    .select('whatsapp, email, payout_account')
+    .select('*')
     .eq('tutor_id', tutorId)
     .maybeSingle();
   if (error) throw error;
