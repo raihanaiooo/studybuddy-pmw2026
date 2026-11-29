@@ -13,9 +13,19 @@ describe('buildSlip', () => {
     expect(slip.lines[0]).toMatchObject({ sessions: 4, rate: 25000, subtotal: 100000, deduction: 30000, due: 70000, note: 'Bagian tim inti 30%' });
     expect(slip).toMatchObject({ totalSessions: 4, totalDue: 70000, transferred: 0, remaining: 70000 });
   });
-  it('membulatkan dua desimal per baris seperti database', () => {
-    const slip = buildSlip(payroll({ sessions: [{ ...session, amount: 95333.33 }] }));
-    expect(slip.lines[0]).toMatchObject({ due: 66733.33, deduction: 28600 });
+  it('membulatkan hak tutor per baris ke rupiah terdekat, potongan menyesuaikan', () => {
+    const slip = buildSlip(payroll({ sessions: [{ ...session, sessions_count: 1, rate: 23833.33, amount: 23833.33 }] }));
+    expect(slip.lines[0]).toMatchObject({ due: 16683, deduction: 7150.33 });
+    expect(buildSlip(payroll({ sessions: [{ ...session, amount: 95333.33 }] })).lines[0].due).toBe(66733);
+  });
+  it('total hak adalah jumlah angka yang sudah dibulatkan', () => {
+    const baris = (id: string, amount: number) => ({ ...session, id, amount });
+    const slip = buildSlip(payroll({ sessions: [baris('a', 76000), baris('b', 23833.33), baris('c', 38000)] }));
+    expect(slip.totalDue).toBe(96483);
+  });
+  it('membulatkan bagian tutor dari extend', () => {
+    const slip = buildSlip(payroll({ adjustments: [{ ...adjustment, kind: 'extend', amount: 23833.33 }] }));
+    expect(slip.lines[0]).toMatchObject({ due: 16683, deduction: 7150.33 });
   });
   it('extend dibagi, bonus penuh untuk tutor, potongan mengurangi hak', () => {
     const slip = buildSlip(payroll({

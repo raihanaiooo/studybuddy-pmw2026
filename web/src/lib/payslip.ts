@@ -1,4 +1,8 @@
-/** Hitungan slip gaji (tanpa React agar bisa diuji). Aturannya mengikuti generate_payroll di database. */
+/**
+ * Hitungan slip gaji (tanpa React agar bisa diuji).
+ * Hak tutor dibulatkan ke rupiah penuh per baris seperti slip asli.
+ * generate_payroll di database masih dua desimal: samakan saat disambungkan.
+ */
 import { parseRupiah } from './orderInput';
 import { formatRupiah } from './orderView';
 
@@ -56,10 +60,11 @@ export interface SlipLine {
 }
 
 const round2 = (n: number) => Math.round((n + Number.EPSILON) * 100) / 100;
+const tutorShare = (amount: number, pct: number) => Math.round((amount * pct) / 100);
 const sum = (list: number[]) => round2(list.reduce((a, b) => a + b, 0));
 
 function sessionLine(s: SlipSession): SlipLine {
-  const due = round2((s.amount * s.tutor_pct) / 100);
+  const due = tutorShare(s.amount, s.tutor_pct);
   return {
     key: s.id, date: s.date, date_note: s.date_note, buddy: s.buddy_name, materi: s.materi,
     sessions: s.sessions_count, rate: s.rate, subtotal: s.amount, deduction: round2(s.amount - due), due,
@@ -71,7 +76,7 @@ function adjustmentLine(a: SlipAdjustment): SlipLine {
   const base = { key: a.id, date: a.date, date_note: null, buddy: a.buddy_name, materi: a.materi, sessions: null, rate: null };
   if (a.kind === 'potongan') return { ...base, subtotal: 0, deduction: a.amount, due: -a.amount, note: a.note || 'Potongan' };
   if (a.kind === 'bonus_tutor') return { ...base, subtotal: a.amount, deduction: 0, due: a.amount, note: a.note || 'Bonus' };
-  const due = round2((a.amount * a.tutor_pct) / 100);
+  const due = tutorShare(a.amount, a.tutor_pct);
   return { ...base, subtotal: a.amount, deduction: round2(a.amount - due), due, note: `Extend, bagian tim inti ${100 - a.tutor_pct}%` };
 }
 

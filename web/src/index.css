@@ -169,6 +169,7 @@ tbody tr:last-child td { border-bottom: 0; }
   body:has(.print-area) * { visibility: hidden; }
   body:has(.print-area), body:has(.print-area) :has(.print-area) { background: #fff !important; }
   .print-area, .print-area * { break-inside: avoid; }
+  .print-area * { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
   /* wadah halaman admin menggulung di dalam; saat cetak harus terbuka penuh */
   body:has(.print-area) :has(.print-area) { height: 0 !important; min-height: 0 !important; padding: 0 !important; overflow: visible !important; transform: none !important; animation: none !important; }
   .print-area .overflow-x-auto { overflow: visible; }

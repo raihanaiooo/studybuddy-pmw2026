@@ -14,6 +14,7 @@ export interface OrderRow {
   sessions_total: number;
   total_price: number;
   ordered_at: string;
+  valid_until: string | null;
   // dari order_summary
   sessions_done: number;
   revenue_total: number;
@@ -25,7 +26,7 @@ export interface OrderRow {
 export async function fetchOrders(): Promise<OrderRow[]> {
   const { data, error } = await supabase
     .from('orders')
-    .select('id, form_no, buddy_name, service_category, service_name, subject, kind, status, sessions_total, total_price, ordered_at')
+    .select('id, form_no, buddy_name, service_category, service_name, subject, kind, status, sessions_total, total_price, ordered_at, valid_until')
     .is('deleted_at', null)
     .order('ordered_at', { ascending: false });
   if (error) throw error;

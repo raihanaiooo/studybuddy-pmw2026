@@ -1,157 +1,142 @@
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { Link } from 'react-router-dom';
+import { AlertCircle, Banknote, ChevronRight, GraduationCap, Loader2, ShoppingCart, Wallet } from 'lucide-react';
 import { PageHeader } from '../components/ui/PageHeader';
 import { StatCard } from '../components/ui/StatCard';
-import { GraduationCap, Users, Wallet, Receipt } from 'lucide-react';
-import { useDashboard } from '../hooks/useDashboard';
-import type { RecentPayment } from '../hooks/useDashboard';
+import { fetchDashboardInput } from '../lib/api/dashboard';
+import type { ScheduleSession } from '../lib/api/orderAdmin';
+import { buildDashboard, type DashboardInput } from '../lib/dashboard';
+import { orderSaveMessage } from '../lib/orderInput';
+import { formatRupiah, todayWib } from '../lib/orderView';
 
-const formatRupiah = (n: number) => `Rp${n.toLocaleString('id-ID')}`;
+const date = (iso: string) => new Date(`${iso}T00:00:00`).toLocaleDateString('id-ID', { weekday: 'short', day: 'numeric', month: 'short' });
 
-const getInitials = (name?: string) => {
-  if (!name) return '?';
-  return name
-    .split(' ')
-    .map((w) => w[0])
-    .slice(0, 2)
-    .join('')
-    .toUpperCase();
-};
+function CardLink({ to, children }: { to: string; children: ReactNode }) {
+  return <Link to={to} className="block rounded-2xl hover:-translate-y-0.5 transition-transform">{children}</Link>;
+}
 
-const getBadge = (status: string) => {
-  switch (status) {
-    case 'pending':
-      return <span className="badge b-pending"><i />Menunggu</span>;
-    case 'success':
-      return <span className="badge b-done"><i />Berhasil</span>;
-    case 'failed':
-      return <span className="badge b-no"><i />Gagal</span>;
-    case 'expired':
-      return <span className="badge b-no"><i />Kedaluwarsa</span>;
-    case 'refunded':
-      return <span className="badge b-fu"><i />Refund</span>;
-    default:
-      return <span className="badge b-no">{status}</span>;
-  }
-};
-
-function RecentTransactionRow({ p }: { p: RecentPayment }) {
+function ActionRow({ to, label, count }: { to: string; label: string; count: number }) {
   return (
-    <tr>
-      <td className="font-mono text-xs text-[var(--mute)]">
-        {String(p.id).slice(0, 8)}...
-      </td>
-      <td>
-        <div className="flex items-center gap-2">
-          <span className="w-6 h-6 rounded-full bg-[var(--blue)] text-white grid place-items-center font-bold text-[10px] shrink-0">
-            {getInitials(p.booking?.customer?.full_name)}
-          </span>
-          {p.booking?.customer?.full_name || '-'}
-        </div>
-      </td>
-      <td className="font-semibold">{p.booking?.subject || '-'}</td>
-      <td className="font-bold text-[var(--ink)]">{formatRupiah(p.amount ?? 0)}</td>
-      <td>{getBadge(p.status)}</td>
-      <td className="text-[var(--mute)] text-sm">
-        {new Date(p.created_at).toLocaleDateString('id-ID', {
-          day: 'numeric',
-          month: 'short',
-          year: 'numeric',
-        })}
-      </td>
-    </tr>
+    <li>
+      <Link to={to} className="flex items-center gap-3 px-4 py-3 hover:bg-[var(--hov)]">
+        <span className="flex-1 font-semibold text-[var(--ink)]">{label}</span>
+        <span className="font-extrabold text-[var(--ink)]">{count}</span>
+        <ChevronRight size={16} className="text-[var(--mute)]" aria-hidden />
+      </Link>
+    </li>
   );
 }
 
 export function DashboardPage() {
-  const { stats, recentPayments, loading, error, reload } = useDashboard();
+  const [data, setData] = useState<DashboardInput<ScheduleSession> | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const load = useCallback(() => {
+    fetchDashboardInput()
+      .then((d) => {
+        setData(d);
+        setError(null);
+      })
+      .catch((e) => setError(orderSaveMessage(e)));
+  }, []);
+
+  useEffect(load, [load]);
+
+  const today = todayWib();
+  const d = data ? buildDashboard(data, today) : null;
+  const nothingPending = d && d.overdueSessions === 0 && d.waitingLeads === 0 && d.expiring.length === 0;
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Dashboard" subtitle="Ringkasan aktivitas Study Buddy hari ini." />
+      <PageHeader title="Dashboard" subtitle="Yang sedang berjalan dan yang perlu ditindaklanjuti." />
 
-      {/* Loading */}
-      {loading && (
-        <div className="flex justify-center py-20">
-          <div className="w-10 h-10 border-4 border-[var(--blue)] border-t-transparent rounded-full animate-spin" />
+      {error && (
+        <div role="alert" className="bg-[#FEE2E2] border border-[#FCA5A5] text-[#991B1B] text-sm rounded-xl p-4 flex flex-wrap items-center gap-2">
+          <AlertCircle size={18} className="shrink-0" />
+          <span>Dashboard tidak bisa dimuat: {error}</span>
+          <button type="button" onClick={load} className="btn ml-auto">Coba Lagi</button>
         </div>
       )}
 
-      {/* Error */}
-      {!loading && error && (
-        <div className="bg-[#FEE2E2] border border-[#FCA5A5] text-[#991B1B] text-sm rounded-xl p-4">
-          {error}
-          <button type="button" onClick={() => reload()} className="btn ml-3">
-            Coba Lagi
-          </button>
+      {!d && !error && (
+        <div className="flex items-center gap-2 text-[var(--mute)] font-semibold py-10">
+          <Loader2 className="animate-spin" size={18} /> Memuat ringkasan...
         </div>
       )}
 
-      {!loading && !error && (
+      {d && (
         <>
-          {/* 4 Card Statistik dari Supabase */}
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-            <StatCard
-              label="Total Pendapatan"
-              value={formatRupiah(stats.totalRevenue)}
-              subtitle="Dari pembayaran berhasil"
-              icon={<Wallet size={20} strokeWidth={2.5} />}
-              color="green"
-            />
-            <StatCard
-              label="Total Buddy/Siswa"
-              value={stats.totalBuddies}
-              icon={<Users size={20} strokeWidth={2.5} />}
-              color="blue"
-            />
-            <StatCard
-              label="Tutor Terverifikasi"
-              value={stats.totalTutors}
-              icon={<GraduationCap size={20} strokeWidth={2.5} />}
-              color="teal"
-            />
-            <StatCard
-              label="Total Transaksi"
-              value={stats.totalTransactions}
-              icon={<Receipt size={20} strokeWidth={2.5} />}
-              color="yellow"
-            />
+          <div className="grid grid-cols-1 sm:grid-cols-2 2xl:grid-cols-4 gap-4">
+            <CardLink to="/order">
+              <StatCard label="Order berjalan" value={d.activeOrders} icon={<ShoppingCart size={20} />} color="blue" />
+            </CardLink>
+            <CardLink to="/pembayaran">
+              <StatCard label="Belum diterima" value={formatRupiah(d.outstanding)} icon={<Wallet size={20} />} color="yellow" />
+            </CardLink>
+            <CardLink to="/pembayaran">
+              <StatCard label="Diterima bulan ini" value={formatRupiah(d.receivedThisMonth)} icon={<Banknote size={20} />} color="green" />
+            </CardLink>
+            <CardLink to="/tutors?tab=pelamar">
+              <StatCard label="Pelamar baru" value={d.newApplicants} icon={<GraduationCap size={20} />} color="teal" />
+            </CardLink>
           </div>
 
-          {/* Transaksi Terbaru */}
-          <div className="flex justify-between items-end mb-3">
-            <h2 className="text-lg font-bold text-[var(--ink)]">Transaksi Terbaru</h2>
-          </div>
+          <section className="space-y-2">
+            <h2 className="text-lg font-bold text-[var(--ink)]">Perlu ditindaklanjuti</h2>
+            {nothingPending ? (
+              <div className="card p-6 text-center text-[var(--mute)]">Tidak ada yang menunggu.</div>
+            ) : (
+              <ul className="card divide-y divide-[var(--line)] overflow-hidden">
+                {d.overdueSessions > 0 && <ActionRow to="/jadwal?tab=overdue" label="Sesi lewat yang belum ditandai" count={d.overdueSessions} />}
+                {d.waitingLeads > 0 && <ActionRow to="/orders" label="Calon pelanggan berstatus Pending" count={d.waitingLeads} />}
+                {d.expiring.length > 0 && (
+                  <li className="px-4 py-3 space-y-2">
+                    <p className="flex gap-3 font-semibold text-[var(--ink)]">
+                      <span className="flex-1">Order hampir atau sudah hangus</span>
+                      <span className="font-extrabold">{d.expiring.length}</span>
+                    </p>
+                    <ul className="space-y-1">
+                      {d.expiring.map((o) => (
+                        <li key={o.id} className="text-sm">
+                          <Link to={`/order/${o.id}`} className="font-bold text-[var(--blue)] hover:underline">{o.form_no}</Link>{' '}
+                          {o.buddy_name}: sisa {o.sessionsLeft} sesi,{' '}
+                          <span className={o.expired ? 'font-bold text-[#991B1B]' : 'text-[var(--mute)]'}>
+                            {o.expired ? 'hangus sejak' : 'berlaku sampai'} {date(o.valid_until)}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  </li>
+                )}
+              </ul>
+            )}
+          </section>
 
-          {recentPayments.length === 0 ? (
-            <div className="card p-12 text-center">
-              <Receipt size={48} className="mx-auto text-[var(--mute)] mb-3" />
-              <p className="font-bold text-[var(--ink)]">Belum ada transaksi</p>
-              <p className="text-sm text-[var(--mute)] mt-1">
-                Transaksi pembayaran akan muncul di sini secara real-time
-              </p>
-            </div>
-          ) : (
-            <div className="card overflow-hidden">
-              <div className="overflow-x-auto">
-                <table>
-                  <thead>
-                    <tr>
-                      <th>ID Transaksi</th>
-                      <th>Buddy</th>
-                      <th>Mapel</th>
-                      <th>Total Bayar</th>
-                      <th>Status</th>
-                      <th>Tanggal</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {recentPayments.map((p) => (
-                      <RecentTransactionRow key={p.id} p={p} />
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          )}
+          <section className="space-y-2">
+            <h2 className="text-lg font-bold text-[var(--ink)]">Sesi hari ini dan 7 hari ke depan</h2>
+            {d.upcoming.length === 0 ? (
+              <div className="card p-6 text-center text-[var(--mute)]">Belum ada sesi terjadwal.</div>
+            ) : (
+              <ul className="card divide-y divide-[var(--line)]">
+                {d.upcoming.map((s) => (
+                  <li key={s.id} className="px-4 py-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
+                    <span className="w-32 font-semibold text-[var(--ink)]">
+                      {s.session_date === today ? 'Hari ini' : date(s.session_date as string)}
+                    </span>
+                    <span className="w-20 text-[var(--mute)]">{s.start_time ? `${s.start_time.slice(0, 5)} ${s.tz ?? ''}` : '-'}</span>
+                    <span className="flex-1 min-w-[12rem]">
+                      <b className="text-[var(--ink)]">{s.order.buddy_name}</b> dengan {s.tutor_name ?? '-'}
+                      <span className="text-[var(--mute)]"> · {s.order.subject || s.order.service_name}</span>
+                    </span>
+                    <Link to={`/order/${s.order_id}`} className="font-bold text-[var(--blue)] hover:underline">{s.order.form_no}</Link>
+                    {s.meet_link && (
+                      <a href={s.meet_link} target="_blank" rel="noreferrer" className="font-semibold text-[var(--blue)] hover:underline">GMeet</a>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
         </>
       )}
     </div>

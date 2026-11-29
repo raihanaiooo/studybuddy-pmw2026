@@ -103,6 +103,12 @@ export async function updateApplication(
   if (error) throw new Error(error.message);
 }
 
+/** Admin: jadikan pelamar tutor tanpa akun. Tutor, dokumen, dan status pelamar disimpan dalam satu transaksi. */
+export async function acceptApplication(id: string, price: number): Promise<void> {
+  const { error } = await supabase.rpc('accept_application', { p_id: id, p_price: price });
+  if (error) throw error;
+}
+
 /** Jumlah pelamar berstatus baru (untuk angka di tab). Melempar galat bila gagal dimuat. */
 export async function countNewApplications(): Promise<number> {
   const { count, error } = await supabase

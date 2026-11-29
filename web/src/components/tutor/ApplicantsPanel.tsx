@@ -2,10 +2,11 @@ import { useCallback, useEffect, useState } from 'react';
 import { SortControl } from '../ui/SortControl';
 import { sortItems, type SortDir } from '../../lib/sortList';
 import { FileText, Loader2, MessageCircle } from 'lucide-react';
-import { AddTutorModal } from './AddTutorModal';
 import { useAuth } from '../../hooks/useAuth';
 import { showAlert, showPrompt } from '../../lib/dialogs';
+import { acceptErrorMessage, validateTutorPrice } from '../../lib/acceptApplicant';
 import {
+  acceptApplication,
   deleteApplicationDocuments,
   fetchApplications,
   signedDocumentUrl,
@@ -48,7 +49,6 @@ export function ApplicantsPanel({ onChanged }: { onChanged?: () => void }) {
   const [error, setError] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
   const [busyId, setBusyId] = useState<string | null>(null);
-  const [accepting, setAccepting] = useState<TutorApplication | null>(null);
 
   const reload = useCallback(() => {
     setLoading(true);
@@ -117,20 +117,30 @@ export function ApplicantsPanel({ onChanged }: { onChanged?: () => void }) {
     }
   }
 
-  async function markAccepted(app: TutorApplication) {
-    if (!user) return;
-    try {
-      await updateApplication(app.id, 'diterima', user.id);
-    } catch (e) {
-      await showAlert('Akun tutor sudah dibuat, tetapi status pelamar gagal diperbarui: ' + (e instanceof Error ? e.message : ''));
+  async function accept(app: TutorApplication) {
+    const input = await showPrompt(`Terima ${app.full_name} sebagai tutor. Isi harga per sesi dalam Rupiah (tampil di Cari Tutor bila tutor diunggulkan):`);
+    if (input === null) return;
+    const { price, error: priceError } = validateTutorPrice(input);
+    if (price === undefined) {
+      await showAlert(priceError ?? 'Harga belum benar.');
+      return;
     }
-    reload();
+    setBusyId(app.id);
+    try {
+      await acceptApplication(app.id, price);
+      (window as any).showToast(`${app.full_name} sekarang tutor aktif.`, 'success');
+      reload();
+    } catch (e) {
+      await showAlert(acceptErrorMessage(e as { code?: string; message?: string }));
+    } finally {
+      setBusyId(null);
+    }
   }
 
   return (
     <div className="space-y-6">
       <p className="text-sm text-[var(--mute)]">
-        Pendaftaran dari landing page. Periksa data dan dokumen dulu sebelum memverifikasi.
+        Pendaftaran dari landing page. Periksa data dan dokumen dulu. Pelamar yang diterima langsung jadi tutor aktif, tanpa akun.
       </p>
 
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -226,8 +236,8 @@ export function ApplicantsPanel({ onChanged }: { onChanged?: () => void }) {
                     <button type="button" className="btn" disabled={busyId === app.id} onClick={() => reject(app)}>
                       Tolak
                     </button>
-                    <button type="button" className="btn btn-p" disabled={busyId === app.id} onClick={() => setAccepting(app)}>
-                      Verifikasi
+                    <button type="button" className="btn btn-p" disabled={busyId === app.id} onClick={() => accept(app)}>
+                      Terima
                     </button>
                   </>
                 )}
@@ -237,29 +247,6 @@ export function ApplicantsPanel({ onChanged }: { onChanged?: () => void }) {
         </ul>
       )}
 
-      {accepting && (
-        <AddTutorModal
-          key={accepting.id}
-          isOpen
-          verificationStatus="verified"
-          applicationId={accepting.id}
-          initial={{
-            full_name: accepting.full_name,
-            email: accepting.email,
-            phone: accepting.whatsapp,
-            university: accepting.university,
-            bio: accepting.experience ?? '',
-            subjects: accepting.subjects,
-            jenjang_diajar: accepting.jenjang,
-          }}
-          onClose={() => setAccepting(null)}
-          onSuccess={() => {
-            const app = accepting;
-            setAccepting(null);
-            void markAccepted(app);
-          }}
-        />
-      )}
     </div>
   );
 }

@@ -3,12 +3,33 @@ import { createPortal } from 'react-dom';
 import { supabase } from '../lib/supabase';
 import { SortControl } from '../components/ui/SortControl';
 import { sortItems, type SortDir } from '../lib/sortList';
+import { removeRow, restoreRow } from '../lib/api/softDelete';
+import { softDeleteMessage, splitDeleted, type SoftDeleteTable } from '../lib/softDelete';
 
 import { ContentFormModal } from '../components/content/ContentFormModal';
 import { HeroForm } from '../components/content/HeroForm';
 import { OprecForm } from '../components/content/OprecForm';
 import { TestimonialCard, UniversityCard } from '../components/content/ContentItemCards';
 import { Plus, Eye, X } from 'lucide-react';
+
+function DeletedList({ rows, onRestore }: { rows: any[]; onRestore: (id: string) => void }) {
+  if (rows.length === 0) return <div className="card p-10 text-center text-[var(--mute)]">Tidak ada data terhapus.</div>;
+  return (
+    <div className="space-y-2">
+      <p className="text-sm text-[var(--mute)]">Data yang dipulihkan tetap tersembunyi sampai sakelarnya dinyalakan.</p>
+      <ul className="card divide-y divide-[var(--line)]">
+        {rows.map((r) => (
+          <li key={r.id} className="p-3 flex items-center gap-3">
+            <span className="min-w-0 flex-1 truncate font-semibold text-[var(--ink)]">{r.name}</span>
+            <button type="button" className="btn !py-1.5 !px-2.5 text-xs" onClick={() => onRestore(r.id)}>
+              Pulihkan
+            </button>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
 
 export function ContentManagementPage() {
   const [activeTab, setActiveTab] = useState('hero');
@@ -22,6 +43,7 @@ export function ContentManagementPage() {
 
   // State untuk buka-tutup panel preview
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
+  const [showDeleted, setShowDeleted] = useState(false);
 
   const fetchData = async () => {
     if (activeTab === 'hero') {
@@ -66,16 +88,25 @@ export function ContentManagementPage() {
   }, [activeTab]);
 
   const handleDelete = async (id: string) => {
-    if (await (window.confirm as any)('Yakin mau hapus data ini?')) {
-      try {
-        const { error } = await supabase.from(activeTab).delete().eq('id', id);
-        if (error) throw error;
-        fetchData();
-      } catch (err: any) {
-        await (window.alert as any)('Gagal menghapus data: ' + (err?.message ?? err));
-      }
+    if (!(await (window.confirm as any)('Hapus data ini? Ia hilang dari landing page dan bisa dipulihkan dari daftar Terhapus.'))) return;
+    try {
+      await removeRow(activeTab as SoftDeleteTable, id);
+      fetchData();
+    } catch (err: any) {
+      await (window.alert as any)('Gagal menghapus data: ' + softDeleteMessage(err));
     }
   };
+
+  const handleRestore = async (id: string) => {
+    try {
+      await restoreRow(activeTab as SoftDeleteTable, id);
+      fetchData();
+    } catch (err: any) {
+      await (window.alert as any)('Gagal memulihkan data: ' + softDeleteMessage(err));
+    }
+  };
+
+  const { active, deleted } = splitDeleted<any>(data);
 
   // Tayang/sembunyi: tersimpan langsung; tampilan diubah dulu, dikembalikan bila gagal.
   const visibleField = activeTab === 'testimonials' ? 'is_published' : 'is_active';
@@ -122,7 +153,10 @@ export function ContentManagementPage() {
             ].map((tab) => (
               <button
                 key={tab.id}
-                onClick={() => setActiveTab(tab.id)}
+                onClick={() => {
+                  setActiveTab(tab.id);
+                  setShowDeleted(false);
+                }}
                 className="seg"
                 aria-pressed={activeTab === tab.id}
               >
@@ -148,7 +182,9 @@ export function ContentManagementPage() {
         )}
 
         {(activeTab === 'testimonials' || activeTab === 'universities') && (
-          data.length === 0 ? (
+          showDeleted ? (
+            <DeletedList rows={deleted} onRestore={handleRestore} />
+          ) : active.length === 0 ? (
             <div className="card p-10 text-center text-[var(--mute)]">
               Belum ada data. Klik “Tambah {getAddLabel()}” untuk mulai.
             </div>
@@ -156,7 +192,7 @@ export function ContentManagementPage() {
             <>
               <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
                 <p className="text-sm text-[var(--mute)]">
-                  {data.filter((d) => d[visibleField]).length} dari {data.length} tampil di landing page. Geser sakelar untuk menampilkan atau menyembunyikan; pensil untuk mengubah isi.
+                  {active.filter((d) => d[visibleField]).length} dari {active.length} tampil di landing page. Geser sakelar untuk menampilkan atau menyembunyikan; pensil untuk mengubah isi.
                 </p>
                 <SortControl
                   options={[{ key: 'created_at', label: 'Tanggal dibuat' }, { key: 'name', label: 'Nama' }]}
@@ -166,7 +202,7 @@ export function ContentManagementPage() {
                 />
               </div>
               <div className={activeTab === 'testimonials' ? 'grid md:grid-cols-2 gap-4' : 'grid sm:grid-cols-2 lg:grid-cols-3 gap-3'}>
-                {sortItems(data, (d: any) => d[sort.key], sort.dir).map((item) => {
+                {sortItems(active, (d: any) => d[sort.key], sort.dir).map((item) => {
                   const Card = activeTab === 'testimonials' ? TestimonialCard : UniversityCard;
                   return (
                     <Card
@@ -182,6 +218,11 @@ export function ContentManagementPage() {
               </div>
             </>
           )
+        )}
+        {(activeTab === 'testimonials' || activeTab === 'universities') && (showDeleted || deleted.length > 0) && (
+          <button type="button" className="seg mt-4" aria-pressed={showDeleted} onClick={() => setShowDeleted((v) => !v)}>
+            {showDeleted ? 'Kembali ke daftar' : `Terhapus (${deleted.length})`}
+          </button>
         )}
         </div>
       </div>
