@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   allocatedSessions, applyPackage, emptyOrderForm, emptySessionForm, orderFormFromLead, orderFormFromOrder, orderSaveMessage, orderUpdateValue, categoryChoices, joinSubjects, splitSubjects,
-  parseMeetLinks, parseRupiah, reschedulePatch, unpaidWarning, validateMoney, validateOrderForm, validateSessionForm,
+  parseRupiah, reschedulePatch, unpaidWarning, validateMoney, validateOrderForm, validateSessionForm,
 } from './orderInput';
 
 const filled = () => ({ ...emptyOrderForm('2026-11-26'), buddy_name: ' Budi ', service_name: 'Kelas Tutor', sessions_total: '16', total_price: '381.333' });
@@ -108,15 +108,6 @@ describe('unpaidWarning', () => {
   });
 });
 
-describe('parseMeetLinks', () => {
-  it('memisahkan per baris, membuang kosong dan ganda, menambah https', () => {
-    expect(parseMeetLinks('meet.google.com/abc\n\n https://meet.google.com/abc \nhttps://meet.google.com/def')).toEqual({ links: ['https://meet.google.com/abc', 'https://meet.google.com/def'], invalid: [] });
-  });
-  it('melaporkan yang bukan link', () => {
-    expect(parseMeetLinks('link saya').invalid).toEqual(['link saya']);
-  });
-});
-
 describe('validateMoney', () => {
   it('mewajibkan angka lebih dari nol', () => {
     expect(validateMoney('50.000')).toEqual({ amount: 50000 });
@@ -165,6 +156,14 @@ describe('pilihan kategori dan mapel', () => {
     expect(categoryChoices('')).toContain('Exam Preparation SMA');
     expect(categoryChoices('Bimbel Bundling SD')).toContain('Bimbel Bundling SD');
     expect(categoryChoices('Language Class').filter((c) => c === 'Language Class')).toHaveLength(1);
+  });
+  it('menawarkan mapel yang dilayani tim, termasuk semua subtes UTBK', () => {
+    const wajib = [
+      'Ekonomi', 'Statistika', 'Geografi', 'Sejarah', 'Bahasa Indonesia',
+      'Penalaran Umum', 'Pengetahuan & Pemahaman Umum', 'Pemahaman Bacaan & Menulis', 'Pengetahuan Kuantitatif',
+      'Literasi Bahasa Indonesia', 'Literasi Bahasa Inggris', 'Penalaran Matematika',
+    ];
+    expect(wajib.filter((m) => splitSubjects(m).chosen[0] !== m)).toEqual([]);
   });
   it('memisahkan mapel pilihan dari isian lain', () => {
     expect(splitSubjects('Fisika, Matematika, Fisika Terapan')).toEqual({ chosen: ['Fisika', 'Matematika'], other: 'Fisika Terapan' });

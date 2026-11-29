@@ -1,4 +1,6 @@
 import { supabase } from '../supabase';
+import type { ScheduleRow } from '../schedule';
+import { suggestMeetLink } from '../meetLink';
 
 export interface OrderRow {
   id: string;
@@ -73,19 +75,30 @@ export async function fetchOrderDetail(id: string): Promise<OrderDetail | null> 
 export interface TutorChoice {
   id: string;
   full_name: string;
-  meet_links: string[];
 }
 
-/** Tutor yang bisa ditugaskan, beserta link GMeet tetapnya. */
+/** Tutor yang bisa ditugaskan. */
 export async function fetchTutorChoices(): Promise<TutorChoice[]> {
-  const [tutors, priv] = await Promise.all([
-    supabase.from('tutors').select('id, full_name').order('full_name'),
-    supabase.from('tutor_private').select('*'),
+  const { data, error } = await supabase.from('tutors').select('id, full_name').order('full_name');
+  if (error) throw error;
+  return data ?? [];
+}
+
+/** Link GMeet yang pernah dipakai buddy pemilik order ini, untuk mengisi sesi baru. */
+export async function fetchSuggestedMeetLink(orderId: string): Promise<string> {
+  const [order, sessions] = await Promise.all([
+    supabase.from('orders').select('buddy_name, whatsapp').eq('id', orderId).single(),
+    supabase
+      .from('order_sessions')
+      .select('order_id, meet_link, created_at, orders!inner(buddy_name, whatsapp, deleted_at)')
+      .not('meet_link', 'is', null)
+      .is('deleted_at', null)
+      .is('orders.deleted_at', null),
   ]);
-  if (tutors.error) throw tutors.error;
-  if (priv.error) throw priv.error;
-  const links = new Map((priv.data ?? []).map((p: any) => [p.tutor_id, p.meet_links ?? []]));
-  return (tutors.data ?? []).map((t: any) => ({ id: t.id, full_name: t.full_name, meet_links: links.get(t.id) ?? [] }));
+  if (order.error) throw order.error;
+  if (sessions.error) throw sessions.error;
+  const rows = (sessions.data ?? []).map(({ orders, ...s }: any) => ({ ...s, buddy_name: orders.buddy_name, whatsapp: orders.whatsapp }));
+  return suggestMeetLink(rows, { order_id: orderId, ...order.data });
 }
 
 export async function createOrder(value: Record<string, unknown>): Promise<string> {
@@ -132,4 +145,37 @@ export async function fetchOrdersByLead(): Promise<Map<string, { id: string; for
 export async function markLeadDone(id: string): Promise<void> {
   const { error } = await supabase.from('manual_orders').update({ status: 'done' }).eq('id', id);
   if (error) throw error;
+}
+
+export interface ScheduleSession extends ScheduleRow {
+  order_id: string;
+  sessions_count: number;
+  tutor_id: string | null;
+  tz: string | null;
+  date_note: string | null;
+  meet_link: string | null;
+  reschedule_count: number;
+  payment_status: string | null;
+  order: ScheduleRow['order'] & { sessions_total: number };
+}
+
+/** Semua sesi dari order yang belum dihapus, beserta status bayar ordernya. */
+export async function fetchSchedule(): Promise<ScheduleSession[]> {
+  const [sessions, sums] = await Promise.all([
+    supabase
+      .from('order_sessions')
+      .select('*, tutors(full_name), orders!inner(form_no, buddy_name, service_name, subject, status, sessions_total, deleted_at)')
+      .is('deleted_at', null)
+      .is('orders.deleted_at', null),
+    supabase.from('order_summary').select('order_id, payment_status'),
+  ]);
+  if (sessions.error) throw sessions.error;
+  if (sums.error) throw sums.error;
+  const pay = new Map((sums.data ?? []).map((s: any) => [s.order_id, s.payment_status]));
+  return (sessions.data ?? []).map(({ tutors, orders, ...s }: any) => ({
+    ...s,
+    tutor_name: tutors?.full_name ?? null,
+    order: orders,
+    payment_status: pay.get(s.order_id) ?? null,
+  }));
 }

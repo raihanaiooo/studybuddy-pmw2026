@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Field, FormDialog } from './FormBits';
-import { insertOrderRow, updateSession, type TutorChoice } from '../../lib/api/orderAdmin';
+import { fetchSuggestedMeetLink, insertOrderRow, updateSession, type TutorChoice } from '../../lib/api/orderAdmin';
 import {
   emptySessionForm, orderSaveMessage, reschedulePatch, unpaidWarning, validateSessionForm,
   type Errors, type SessionForm,
@@ -33,10 +33,27 @@ export function SessionModal({ orderId, session, remaining, tutors, paymentStatu
   const [errors, setErrors] = useState<Errors<SessionForm>>({});
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [suggested, setSuggested] = useState('');
+  const isNew = !session;
+
+  useEffect(() => {
+    if (!isNew) return;
+    let active = true;
+    fetchSuggestedMeetLink(orderId)
+      .then((link) => {
+        if (!active || !link) return;
+        setSuggested(link);
+        setForm((f) => (f.meet_link ? f : { ...f, meet_link: link }));
+      })
+      // Saran link hanya bantuan: bila gagal dimuat, admin tetap bisa menempelnya sendiri.
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [orderId, isNew]);
 
   const set = (key: keyof SessionForm) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
     setForm((f) => ({ ...f, [key]: e.target.value }));
-  const links = tutors.find((t) => t.id === form.tutor_id)?.meet_links ?? [];
   const warning = unpaidWarning(paymentStatus, form.status === 'terjadwal' && form.recipient === 'tutor');
   const moved = session
     ? 'reschedule_count' in reschedulePatch(session, { session_date: form.session_date || null, start_time: form.start_time || null })
@@ -82,7 +99,7 @@ export function SessionModal({ orderId, session, remaining, tutors, paymentStatu
         </Field>
         {form.recipient === 'tutor' && (
           <Field label="Tutor *" error={errors.tutor_id}>
-            <select className="inp" value={form.tutor_id} onChange={(e) => setForm((f) => ({ ...f, tutor_id: e.target.value, meet_link: '' }))}>
+            <select className="inp" value={form.tutor_id} onChange={set('tutor_id')}>
               <option value="">Pilih tutor</option>
               {tutors.map((t) => (
                 <option key={t.id} value={t.id}>{t.full_name}</option>
@@ -120,24 +137,17 @@ export function SessionModal({ orderId, session, remaining, tutors, paymentStatu
       <Field label="Keterangan jadwal" hint="Bila tanggalnya belum pasti.">
         <input className="inp" value={form.date_note} onChange={set('date_note')} />
       </Field>
-      <div>
-        <Field
-          label="Link Google Meet"
-          error={errors.meet_link}
-          hint={links.length ? 'Pilih link tetap tutor di bawah, atau ketik link lain.' : 'Link tetap tutor bisa disimpan di halaman detail tutor.'}
-        >
-          <input className="inp" value={form.meet_link} onChange={set('meet_link')} placeholder="https://meet.google.com/..." />
-        </Field>
-        {links.length > 0 && (
-          <div className="flex flex-wrap gap-2 mt-2">
-            {links.map((l) => (
-              <button key={l} type="button" className="seg" aria-pressed={form.meet_link === l} onClick={() => setForm((f) => ({ ...f, meet_link: l }))}>
-                {l.replace(/^https?:\/\/meet\.google\.com\//, '')}
-              </button>
-            ))}
-          </div>
-        )}
-      </div>
+      <Field
+        label="Link Google Meet"
+        error={errors.meet_link}
+        hint={
+          suggested && form.meet_link === suggested
+            ? 'Terisi dari sesi buddy ini sebelumnya. Boleh diganti.'
+            : 'Link disiapkan admin untuk buddy ini.'
+        }
+      >
+        <input className="inp" value={form.meet_link} onChange={set('meet_link')} placeholder="https://meet.google.com/..." />
+      </Field>
       {moved && (
         <Field label="Alasan ubah jadwal" hint="Perubahan ini dihitung satu kali reschedule.">
           <input className="inp" value={form.reschedule_note} onChange={set('reschedule_note')} />

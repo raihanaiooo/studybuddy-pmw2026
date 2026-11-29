@@ -237,3 +237,13 @@ menyimpan berkas halaman mobile yang ditahan, selama mengikuti aturan bisnis bag
   tetapi bagian tutor menjadi Rp4.488.400 (bukan Rp4.522.000) dan bagian perusahaan Rp1.971.600 (bukan Rp1.938.000); selisih Rp33.600 = baris KAS INTERNAL FO033.
 - Berkas: `migration/012_kas_pendapatan_lain.sql`; Supabase: `kas-1-apply.sql`, `kas-2-verify.sql`, `kas-3-rollback.sql`.
 - Belum ditentukan: nama kategori pendapatan lain-lain.
+
+## 13. Jawaban tim soal alur (2026-11-29)
+
+- Bayar tunai penuh di muka, tanpa kredit; DP mungkin tetapi belum pernah ada. Pencatatan pembayaran bertahap tetap.
+- Link GMeet disiapkan admin dan ikut buddy, bukan tutor. Link tetap per tutor dihapus dari web (kolom `tutor_private.meet_links` dibiarkan, tidak dipakai). Sesi baru terisi otomatis dari link terbaru pada order yang sama, lalu order lain milik buddy yang sama (nama sama; nomor WA dibandingkan bila keduanya ada). Admin boleh menggantinya.
+  Pendekatan yang ditimbang: kolom link di data buddy/order (perlu SQL, belum ada tabel buddy) vs saran dari sesi sebelumnya (tanpa SQL). Dipilih Rifky: saran dari sesi sebelumnya.
+- Paket digaji setelah semua sesi selesai (sesuai bagian 6).
+- "Beban Lain-lain" di slip = potongan atas honor tutor bila muncul (mis. biaya admin); sekarang bagiannya kosong. Cara mencatatnya diputuskan di tahap 5.
+- Bundling SNBT bernama "Ready for SNBT" (harga dan jumlah sesi belum diketahui).
+- Belum dijawab: bagian tim inti 30% atau 20%.

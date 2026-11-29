@@ -3,7 +3,7 @@ import { Portal } from '../ui/Portal';
 import { JENJANG_OPTIONS, SUBJECT_OPTIONS } from '../../lib/tutorApplication';
 import { saveTutorProfile } from '../../lib/api/tutor';
 import { validateTutorProfile, type TutorProfileErrors } from '../../lib/tutorProfile';
-import { orderSaveMessage, parseMeetLinks } from '../../lib/orderInput';
+import { orderSaveMessage } from '../../lib/orderInput';
 import type { Tutor, TutorPrivate } from '../../types/tutor';
 
 interface Props {
@@ -59,7 +59,6 @@ export function TutorEditModal({ tutor, priv, onClose, onSaved }: Props) {
   const [whatsapp, setWhatsapp] = useState(priv.whatsapp ?? '');
   const [email, setEmail] = useState(priv.email ?? '');
   const [payout, setPayout] = useState(priv.payout_account ?? '');
-  const [meetText, setMeetText] = useState(priv.meet_links.join('\n'));
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -69,11 +68,6 @@ export function TutorEditModal({ tutor, priv, onClose, onSaved }: Props) {
     e.preventDefault();
     const { errors, value } = validateTutorProfile({ name, university, gpa, bio, whatsapp, email, payout });
     setFieldErrors(errors);
-    const meet = parseMeetLinks(meetText);
-    if (meet.invalid.length > 0) {
-      setError(`Link Google Meet belum benar: ${meet.invalid.join(', ')}`);
-      return;
-    }
     if (Object.keys(errors).length > 0) {
       setError('Periksa isian yang bertanda merah.');
       return;
@@ -92,7 +86,7 @@ export function TutorEditModal({ tutor, priv, onClose, onSaved }: Props) {
           jenjang_diajar: jenjang,
           is_outsourced: outsourced,
         },
-        { whatsapp: value.whatsapp, email: value.email, payout_account: value.payout, meet_links: meet.links }
+        { whatsapp: value.whatsapp, email: value.email, payout_account: value.payout }
       );
       onSaved();
       onClose();
@@ -148,9 +142,6 @@ export function TutorEditModal({ tutor, priv, onClose, onSaved }: Props) {
             </div>
             <Field label="Rekening / e-wallet" error={fieldErrors.payout} hint="Contoh: BCA 1234567890 a.n. Nama, atau DANA 08xxxxxxxxxx">
               <input value={payout} onChange={(e) => setPayout(e.target.value)} className="inp mt-1" />
-            </Field>
-            <Field label="Link Google Meet tetap" hint="Satu link per baris. Bisa dipilih saat menjadwalkan sesi.">
-              <textarea rows={3} value={meetText} onChange={(e) => setMeetText(e.target.value)} className="inp mt-1" placeholder="https://meet.google.com/abc-defg-hij" />
             </Field>
           </div>
 

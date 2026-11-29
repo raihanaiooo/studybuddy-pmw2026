@@ -103,7 +103,7 @@ export async function fetchTutorPrivate(tutorId: string): Promise<TutorPrivate> 
     .eq('tutor_id', tutorId)
     .maybeSingle();
   if (error) throw error;
-  return { whatsapp: data?.whatsapp ?? null, email: data?.email ?? null, payout_account: data?.payout_account ?? null, meet_links: data?.meet_links ?? [] };
+  return { whatsapp: data?.whatsapp ?? null, email: data?.email ?? null, payout_account: data?.payout_account ?? null };
 }
 
 export interface TutorProfileInput {

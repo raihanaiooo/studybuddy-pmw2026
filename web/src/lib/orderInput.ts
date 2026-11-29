@@ -217,18 +217,6 @@ export function unpaidWarning(paymentStatus: string | null | undefined, hasSched
   return `Order ini ${state}. Pastikan pembayaran sudah diterima sebelum sesi berjalan.`;
 }
 
-export function parseMeetLinks(text: string): { links: string[]; invalid: string[] } {
-  const links: string[] = [];
-  const invalid: string[] = [];
-  for (const line of text.split('\n')) {
-    const link = withScheme(line.trim());
-    if (!link) continue;
-    if (!isUrl(link)) invalid.push(link);
-    else if (!links.includes(link)) links.push(link);
-  }
-  return { links, invalid };
-}
-
 export function validateMoney(text: string): { amount?: number; error?: string } {
   const amount = parseRupiah(text);
   return amount !== null && amount > 0 ? { amount } : { error: 'Isi nominal lebih dari 0, contoh 50.000.' };
@@ -299,7 +287,11 @@ export function categoryChoices(current: string): string[] {
 }
 
 export const ORDER_SUBJECTS = [
-  'Matematika', 'Fisika', 'Kimia', 'Biologi', 'Bahasa Inggris', 'Informatika', 'Ekonomi', 'TPA', 'PK & PM', 'Semua Mapel',
+  'Matematika', 'Fisika', 'Kimia', 'Biologi', 'Bahasa Indonesia', 'Bahasa Inggris', 'Informatika',
+  'Ekonomi', 'Statistika', 'Geografi', 'Sejarah', 'TPA', 'Semua Mapel',
+  // Subtes UTBK-SNBT
+  'Penalaran Umum', 'Pengetahuan & Pemahaman Umum', 'Pemahaman Bacaan & Menulis', 'Pengetahuan Kuantitatif',
+  'Literasi Bahasa Indonesia', 'Literasi Bahasa Inggris', 'Penalaran Matematika',
 ];
 
 /** Mapel disimpan sebagai satu teks dipisah koma: yang ada di daftar menjadi pilihan, sisanya isian "lainnya". */
