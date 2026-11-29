@@ -608,6 +608,9 @@
   .w-40 {
     width: calc(var(--spacing) * 40);
   }
+  .w-52 {
+    width: calc(var(--spacing) * 52);
+  }
   .w-56 {
     width: calc(var(--spacing) * 56);
   }
@@ -680,6 +683,9 @@
   .shrink-0 {
     flex-shrink: 0;
   }
+  .border-collapse {
+    border-collapse: collapse;
+  }
   .-translate-x-full {
     --tw-translate-x: -100%;
     translate: var(--tw-translate-x) var(--tw-translate-y);
@@ -730,6 +736,9 @@
   }
   .grid-cols-\[7rem_1fr_5rem\] {
     grid-template-columns: 7rem 1fr 5rem;
+  }
+  .grid-cols-\[12rem_1fr\] {
+    grid-template-columns: 12rem 1fr;
   }
   .grid-cols-\[12rem_1fr_4rem\] {
     grid-template-columns: 12rem 1fr 4rem;
@@ -837,6 +846,9 @@
   }
   .gap-x-6 {
     column-gap: calc(var(--spacing) * 6);
+  }
+  .gap-y-1 {
+    row-gap: var(--spacing);
   }
   .gap-y-2 {
     row-gap: calc(var(--spacing) * 2);
@@ -981,6 +993,9 @@
     @supports (color: color-mix(in lab, red, red)) {
       border-color: color-mix(in oklab, var(--blue) 30%, transparent);
     }
+  }
+  .border-\[var\(--ink\)\] {
+    border-color: var(--ink);
   }
   .border-\[var\(--line\)\] {
     border-color: var(--line);
@@ -1198,6 +1213,9 @@
   .p-16 {
     padding: calc(var(--spacing) * 16);
   }
+  .\!px-2 {
+    padding-inline: calc(var(--spacing) * 2) !important;
+  }
   .\!px-2\.5 {
     padding-inline: calc(var(--spacing) * 2.5) !important;
   }
@@ -1273,6 +1291,9 @@
   .pt-0\.5 {
     padding-top: calc(var(--spacing) * 0.5);
   }
+  .pt-1 {
+    padding-top: var(--spacing);
+  }
   .pt-2 {
     padding-top: calc(var(--spacing) * 2);
   }
@@ -1326,6 +1347,9 @@
   }
   .text-right {
     text-align: right;
+  }
+  .align-top {
+    vertical-align: top;
   }
   .font-mono {
     font-family: var(--font-mono);
@@ -2109,9 +2133,20 @@
     .print\:hidden {
       display: none;
     }
+    .print\:h-16 {
+      height: calc(var(--spacing) * 16);
+    }
+    :where(.print\:space-y-3 > :not(:last-child)) {
+      --tw-space-y-reverse: 0;
+      margin-block-start: calc(calc(var(--spacing) * 3) * var(--tw-space-y-reverse));
+      margin-block-end: calc(calc(var(--spacing) * 3) * calc(1 - var(--tw-space-y-reverse)));
+    }
     .print\:border-0 {
       border-style: var(--tw-border-style);
       border-width: 0px;
+    }
+    .print\:p-0 {
+      padding: 0px;
     }
     .print\:shadow-none {
       --tw-shadow: 0 0 #0000;
@@ -2349,6 +2384,43 @@ tbody tr:last-child td {
 @media (prefers-reduced-motion: reduce) {
   .page-enter {
     animation: none;
+  }
+}
+@media print {
+  @page {
+    size: A4 landscape;
+    margin: 10mm;
+  }
+  body:has(.print-area) * {
+    visibility: hidden;
+  }
+  body:has(.print-area), body:has(.print-area) :has(.print-area) {
+    background: #fff !important;
+  }
+  .print-area, .print-area * {
+    break-inside: avoid;
+  }
+  body:has(.print-area) :has(.print-area) {
+    height: 0 !important;
+    min-height: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+    transform: none !important;
+    animation: none !important;
+  }
+  .print-area .overflow-x-auto {
+    overflow: visible;
+  }
+  body:has(.print-area) .print-area, body:has(.print-area) .print-area * {
+    visibility: visible;
+  }
+  body:has(.print-area) .print-area {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    border: 0;
+    box-shadow: none;
   }
 }
 @property --tw-translate-x {

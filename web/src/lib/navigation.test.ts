@@ -2,15 +2,15 @@ import { describe, expect, it } from 'vitest';
 import { HELD_MOBILE_PREFIXES, LEGACY_REDIRECTS, NAV_SECTIONS, isHeldPath } from './navigation';
 
 describe('navigation', () => {
-  it('menu memuat 8 item dengan jalur unik', () => {
+  it('menu memuat 9 item dengan jalur unik', () => {
     const paths = NAV_SECTIONS.flatMap((s) => s.items.map((i) => i.path));
-    expect(paths).toEqual(['/dashboard', '/order', '/jadwal', '/orders', '/tutors', '/content', '/diagnostics', '/pengaturan']);
+    expect(paths).toEqual(['/dashboard', '/order', '/jadwal', '/orders', '/tutors', '/payroll', '/content', '/diagnostics', '/pengaturan']);
     expect(new Set(paths).size).toBe(paths.length);
   });
 
   it('tidak ada item menu yang jalurnya ditahan', () => {
     for (const s of NAV_SECTIONS) for (const i of s.items) expect(isHeldPath(i.path)).toBe(false);
-    expect(HELD_MOBILE_PREFIXES.length).toBe(7);
+    expect(HELD_MOBILE_PREFIXES.length).toBe(6);
   });
 
   it('isHeldPath mencocokkan awalan utuh saja', () => {

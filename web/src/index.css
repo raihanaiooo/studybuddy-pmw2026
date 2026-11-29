@@ -162,3 +162,17 @@ tbody tr:last-child td { border-bottom: 0; }
 @media (prefers-reduced-motion: reduce) {
   .page-enter { animation: none; }
 }
+
+/* Cetak: hanya bagian .print-area (slip gaji) yang keluar. */
+@media print {
+  @page { size: A4 landscape; margin: 10mm; }
+  body:has(.print-area) * { visibility: hidden; }
+  body:has(.print-area), body:has(.print-area) :has(.print-area) { background: #fff !important; }
+  .print-area, .print-area * { break-inside: avoid; }
+  /* wadah halaman admin menggulung di dalam; saat cetak harus terbuka penuh */
+  body:has(.print-area) :has(.print-area) { height: 0 !important; min-height: 0 !important; padding: 0 !important; overflow: visible !important; transform: none !important; animation: none !important; }
+  .print-area .overflow-x-auto { overflow: visible; }
+  body:has(.print-area) .print-area,
+  body:has(.print-area) .print-area * { visibility: visible; }
+  body:has(.print-area) .print-area { position: absolute; left: 0; top: 0; width: 100%; border: 0; box-shadow: none; }
+}
