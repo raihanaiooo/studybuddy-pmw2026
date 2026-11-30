@@ -1,12 +1,14 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { AlertCircle, Check, Loader2, Pencil, Search } from 'lucide-react';
+import { AlertCircle, Check, Loader2, MessageCircle, Pencil, Search } from 'lucide-react';
 import { fetchSchedule, fetchTutorChoices, updateSession, type ScheduleSession, type TutorChoice } from '../lib/api/orderAdmin';
 import { SessionModal } from '../components/order/SessionModal';
 import { allocatedSessions, orderSaveMessage } from '../lib/orderInput';
 import { sessionStatusLabel, todayWib } from '../lib/orderView';
 import { filterSchedule, groupByDate, type ScheduleTab } from '../lib/schedule';
 import { askConfirm, showAlert } from '../lib/dialogs';
+import { fetchTemplatesOrDefault } from '../lib/api/settings';
+import { DEFAULT_TEMPLATES, classInfoLink } from '../lib/waTemplates';
 
 const TABS: Array<{ key: ScheduleTab; label: string; empty: string }> = [
   { key: 'today', label: 'Hari ini', empty: 'Tidak ada sesi hari ini.' },
@@ -15,6 +17,17 @@ const TABS: Array<{ key: ScheduleTab; label: string; empty: string }> = [
   { key: 'upcoming', label: 'Akan datang', empty: 'Belum ada sesi terjadwal.' },
   { key: 'all', label: 'Semua', empty: 'Belum ada sesi.' },
 ];
+
+/** Info pra-kelas ke buddy; WhatsApp hanya dibuka, admin yang menekan kirim. */
+function ClassInfoButton({ session, template }: { session: ScheduleSession; template: string }) {
+  const { url, problem } = classInfoLink(session, template);
+  if (!url) return <span className="text-xs text-[var(--mute)]">{problem}</span>;
+  return (
+    <a href={url} target="_blank" rel="noreferrer" className="btn !py-1.5 !px-2.5 text-xs">
+      <MessageCircle size={16} /> Info kelas
+    </a>
+  );
+}
 
 function dayLabel(date: string | null, today: string) {
   if (!date) return 'Tanpa tanggal';
@@ -32,7 +45,12 @@ export function SchedulePage() {
   const [tab, setTab] = useState<ScheduleTab>(() => TABS.find((t) => t.key === params.get('tab'))?.key ?? 'today');
   const [search, setSearch] = useState('');
   const [editing, setEditing] = useState<ScheduleSession | null>(null);
+  const [template, setTemplate] = useState(DEFAULT_TEMPLATES.info_kelas);
   const today = todayWib();
+
+  useEffect(() => {
+    fetchTemplatesOrDefault().then((t) => setTemplate(t.info_kelas));
+  }, []);
 
   const load = useCallback(() => {
     fetchSchedule()
@@ -138,7 +156,8 @@ export function SchedulePage() {
                     <a href={r.meet_link} target="_blank" rel="noreferrer" className="text-sm font-semibold text-[var(--blue)] hover:underline">Buka GMeet</a>
                   )}
                   <span className={`badge ${r.status === 'selesai' ? 'b-done' : r.status === 'batal' ? 'b-no' : 'b-pending'}`}><i />{sessionStatusLabel(r.status)}</span>
-                  <div className="flex gap-1">
+                  <div className="flex flex-wrap items-center gap-1">
+                    {r.status === 'terjadwal' && r.recipient !== 'kas' && <ClassInfoButton session={r} template={template} />}
                     {r.status === 'terjadwal' && (
                       <button type="button" className="btn !py-1.5 !px-2.5 text-xs" onClick={() => markDone(r)}><Check size={16} /> Selesai</button>
                     )}

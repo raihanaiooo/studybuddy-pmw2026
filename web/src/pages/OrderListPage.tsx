@@ -9,6 +9,9 @@ import { OrderFormModal } from '../components/order/OrderFormModal';
 import { removeRow, restoreRow } from '../lib/api/softDelete';
 import { softDeleteMessage, splitDeleted } from '../lib/softDelete';
 import { describeOrderOrigin } from '../lib/orderOrigin';
+import { leadsCsv } from '../lib/exports';
+import { downloadCsv } from '../lib/download';
+import { todayWib } from '../lib/orderView';
 import {
   MessageCircle,
   Pencil,
@@ -106,6 +109,14 @@ export function OrderListPage() {
     return matchStatus && matchSearch;
   }), (o: any) => o[sort.key], sort.dir);
 
+  const handleExport = async () => {
+    if (filteredOrders.length === 0) {
+      await (window.alert as any)('Tidak ada data untuk diekspor pada filter ini.');
+      return;
+    }
+    downloadCsv(`calon-pelanggan-${todayWib()}.csv`, leadsCsv(filteredOrders));
+  };
+
   const getInitials = (name: string) => {
     if (!name) return '?';
     return name
@@ -166,7 +177,7 @@ export function OrderListPage() {
               dir={sort.dir}
               onChange={(key, dir) => setSort({ key, dir })}
             />
-            <button type="button" className="btn">
+            <button type="button" className="btn" onClick={handleExport}>
               <Download size={16} />
               Export
             </button>
