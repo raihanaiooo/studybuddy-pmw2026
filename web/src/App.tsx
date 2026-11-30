@@ -14,6 +14,7 @@ import { OrderDetailPage } from './pages/order/OrderDetailPage';
 import { SchedulePage } from './pages/SchedulePage';
 import { PaymentOverviewPage } from './pages/PaymentOverviewPage';
 import { PayslipPage } from './pages/PayslipPage';
+import { RecapPage } from './pages/RecapPage';
 import { ContentManagementPage } from './pages/ContentManagementPage';
 import { LandingPage } from './pages/LandingPage';
 import { LandingPreviewPage } from './pages/LandingPagePreview';
@@ -54,6 +55,7 @@ function App() {
           <Route path="/pembayaran" element={<PaymentOverviewPage />} />
           <Route path="/orders" element={<OrderListPage />} />
           <Route path="/payroll" element={<PayslipPage />} />
+          <Route path="/rekap" element={<RecapPage />} />
           <Route path="/pengaturan" element={<SettingsPage />} />
           {Object.entries(LEGACY_REDIRECTS).map(([from, to]) => (
             <Route key={from} path={from} element={<Navigate to={to} replace />} />

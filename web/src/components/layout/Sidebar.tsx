@@ -1,5 +1,5 @@
 import { NavLink } from 'react-router-dom';
-import { LayoutDashboard, ShoppingCart, CalendarDays, UserPlus, GraduationCap, FileText, Settings, ClipboardCheck, Wallet, Banknote } from 'lucide-react';
+import { LayoutDashboard, ShoppingCart, CalendarDays, UserPlus, GraduationCap, FileText, Settings, ClipboardCheck, Wallet, BarChart3, Banknote } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { NAV_SECTIONS, type NavIconKey } from '../../lib/navigation';
 
@@ -17,6 +17,7 @@ const ICONS: Record<NavIconKey, ReactNode> = {
   leads: <UserPlus size={18} />,
   tutors: <GraduationCap size={18} />,
   payroll: <Wallet size={18} />,
+  recap: <BarChart3 size={18} />,
   content: <FileText size={18} />,
   diagnostics: <ClipboardCheck size={18} />,
   settings: <Settings size={18} />,

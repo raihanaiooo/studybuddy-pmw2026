@@ -355,9 +355,6 @@
   .z-\[9999\] {
     z-index: 9999;
   }
-  .-mx-6 {
-    margin-inline: calc(var(--spacing) * -6);
-  }
   .mx-auto {
     margin-inline: auto;
   }
@@ -682,9 +679,6 @@
   .min-w-\[200px\] {
     min-width: 200px;
   }
-  .min-w-\[600px\] {
-    min-width: 600px;
-  }
   .flex-1 {
     flex: 1;
   }
@@ -735,6 +729,9 @@
   }
   .resize-none {
     resize: none;
+  }
+  .list-disc {
+    list-style-type: disc;
   }
   .grid-cols-1 {
     grid-template-columns: repeat(1, minmax(0, 1fr));
@@ -968,10 +965,6 @@
   .border-b {
     border-bottom-style: var(--tw-border-style);
     border-bottom-width: 1px;
-  }
-  .border-b-2 {
-    border-bottom-style: var(--tw-border-style);
-    border-bottom-width: 2px;
   }
   .border-dashed {
     --tw-border-style: dashed;
@@ -1355,6 +1348,9 @@
   }
   .pl-2 {
     padding-left: calc(var(--spacing) * 2);
+  }
+  .pl-5 {
+    padding-left: calc(var(--spacing) * 5);
   }
   .text-center {
     text-align: center;
@@ -1943,9 +1939,6 @@
   .disabled\:pointer-events-none:disabled {
     pointer-events: none;
   }
-  .disabled\:cursor-not-allowed:disabled {
-    cursor: not-allowed;
-  }
   .disabled\:opacity-40:disabled {
     opacity: 40%;
   }
@@ -2114,9 +2107,6 @@
     .lg\:col-span-2 {
       grid-column: span 2 / span 2;
     }
-    .lg\:-mx-8 {
-      margin-inline: calc(var(--spacing) * -8);
-    }
     .lg\:flex {
       display: flex;
     }
@@ -2151,9 +2141,6 @@
     .lg\:p-8 {
       padding: calc(var(--spacing) * 8);
     }
-    .lg\:px-8 {
-      padding-inline: calc(var(--spacing) * 8);
-    }
     .lg\:text-\[6\.2rem\] {
       font-size: 6.2rem;
     }
@@ -2164,9 +2151,6 @@
     }
   }
   @media print {
-    .print\:hidden {
-      display: none;
-    }
     .print\:h-16 {
       height: calc(var(--spacing) * 16);
     }
@@ -2175,16 +2159,8 @@
       margin-block-start: calc(calc(var(--spacing) * 3) * var(--tw-space-y-reverse));
       margin-block-end: calc(calc(var(--spacing) * 3) * calc(1 - var(--tw-space-y-reverse)));
     }
-    .print\:border-0 {
-      border-style: var(--tw-border-style);
-      border-width: 0px;
-    }
     .print\:p-0 {
       padding: 0px;
-    }
-    .print\:shadow-none {
-      --tw-shadow: 0 0 #0000;
-      box-shadow: var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);
     }
   }
 }

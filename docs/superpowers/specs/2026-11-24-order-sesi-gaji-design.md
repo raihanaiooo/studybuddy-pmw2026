@@ -277,3 +277,9 @@ menyimpan berkas halaman mobile yang ditahan, selama mengikuti aturan bisnis bag
 - Hak tutor dibulatkan ke rupiah penuh per baris (migration 016). SQL: `seed/tandai_gaji_lama.sql`, dijalankan sekali.
 - Menu Payroll: pilih bulan, buat/hitung ulang, catat dan hapus transfer, slip cetak.
 
+## 18. Rekap pendapatan (disetujui Rifky 2026-11-30)
+
+- Pendekatan: (A) menurut bulan order seperti Excel, uang masuk sebagai pembanding [dipilih]; (B) menurut tanggal uang bergerak (kas), tidak cocok dengan Excel dan tanggal data lama hanya perkiraan.
+- Pendapatan = sesi tidak batal + extend. Order batal hanya sesi selesai. Hak tutor = bagian per baris (rupiah penuh) + bonus - potongan. Study Buddy = pendapatan - hak tutor. Refund hanya dicatat.
+- Menu `/rekap`: tabel per bulan per tahun, rincian kategori, ekspor CSV. Tanpa SQL baru.
+
