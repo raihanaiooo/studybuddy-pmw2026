@@ -157,7 +157,7 @@ export interface ScheduleSession extends ScheduleRow {
   meet_link: string | null;
   reschedule_count: number;
   payment_status: string | null;
-  order: ScheduleRow['order'] & { sessions_total: number };
+  order: ScheduleRow['order'] & { sessions_total: number; whatsapp: string | null };
 }
 
 /** Semua sesi dari order yang belum dihapus, beserta status bayar ordernya. */
@@ -165,7 +165,7 @@ export async function fetchSchedule(): Promise<ScheduleSession[]> {
   const [sessions, sums] = await Promise.all([
     supabase
       .from('order_sessions')
-      .select('*, tutors(full_name), orders!inner(form_no, buddy_name, service_name, subject, status, sessions_total, deleted_at)')
+      .select('*, tutors(full_name), orders!inner(form_no, buddy_name, whatsapp, service_name, subject, status, sessions_total, deleted_at)')
       .is('deleted_at', null)
       .is('orders.deleted_at', null),
     supabase.from('order_summary').select('order_id, payment_status'),

@@ -11,6 +11,7 @@ import { MoneyModal } from '../../components/order/MoneyModal';
 import { allocatedSessions, amountText, orderFormFromOrder, orderSaveMessage, unpaidWarning } from '../../lib/orderInput';
 import { askConfirm, showAlert } from '../../lib/dialogs';
 import { formatRupiah, orderStatusLabel, paymentLabel, sessionStatusLabel } from '../../lib/orderView';
+import { shareHeading } from '../../lib/settings';
 
 const KIND_LABEL: Record<string, string> = { extend: 'Extend', bonus_tutor: 'Bonus tutor', potongan: 'Potongan', refund: 'Refund' };
 
@@ -222,7 +223,7 @@ export function OrderDetailPage() {
                 <th className="p-3 font-semibold">Tanggal</th>
                 <th className="p-3 font-semibold text-right">Tarif</th>
                 <th className="p-3 font-semibold text-right">Jumlah</th>
-                <th className="p-3 font-semibold text-right">Bagian tutor ({sessions.find((x) => x.recipient !== 'kas')?.tutor_pct ?? 70}%)</th>
+                <th className="p-3 font-semibold text-right">{shareHeading(sessions)}</th>
                 <th className="p-3 font-semibold">Status</th>
                 <th className="p-3 font-semibold text-right">Aksi</th>
               </tr>
