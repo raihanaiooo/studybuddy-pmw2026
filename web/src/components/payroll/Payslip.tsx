@@ -1,13 +1,13 @@
 import { buildSlip, type Payroll } from '../../lib/payslip';
 import { formatRupiah } from '../../lib/orderView';
-import { formatPeriod } from '../../types/payroll';
+import { formatPeriod } from '../../lib/payroll';
 
 const tanggal = (iso: string) => new Date(`${iso}T00:00:00`).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
 const HEADS = ['No', 'Tanggal Kelas', 'Nama Buddy', 'Materi / Deskripsi Kelas', 'Jml Sesi', 'Rate per Sesi', 'Sub-Total', 'Potongan', 'Hak Tutor', 'Keterangan Potongan'];
 const cell = 'border border-[var(--line)] !px-2 !py-1.5 align-top';
 const judul = 'font-bold text-[#1F4E79]';
 
-export function Payslip({ payroll, demo }: { payroll: Payroll; demo: boolean }) {
+export function Payslip({ payroll }: { payroll: Payroll }) {
   const slip = buildSlip(payroll);
   return (
     <article className="print-area card p-5 space-y-5 print:p-0 print:space-y-3 text-sm text-[var(--ink)]">
@@ -15,7 +15,6 @@ export function Payslip({ payroll, demo }: { payroll: Payroll; demo: boolean }) 
         <p className="text-xl font-extrabold text-[#1F4E79]">STUDY BUDDY</p>
         <p className="font-bold">SLIP PEMBAYARAN GAJI TUTOR</p>
         <p className="text-xs italic text-[var(--mute)]">Dokumen ini berfungsi sebagai pencocokan data (rekonsiliasi) hak tutor dan riwayat transfer.</p>
-        {demo && <p className="font-extrabold text-[#991B1B]">CONTOH, BUKAN SLIP ASLI</p>}
       </header>
       <p>
         Nama Tutor: <strong>{payroll.tutor_name}</strong>

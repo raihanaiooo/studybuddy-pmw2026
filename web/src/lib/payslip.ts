@@ -1,7 +1,6 @@
 /**
  * Hitungan slip gaji (tanpa React agar bisa diuji).
- * Hak tutor dibulatkan ke rupiah penuh per baris seperti slip asli.
- * generate_payroll di database masih dua desimal: samakan saat disambungkan.
+ * Hak tutor dibulatkan ke rupiah penuh per baris seperti slip asli, sama dengan generate_payroll (migration 016).
  */
 import { parseRupiah } from './orderInput';
 import { formatRupiah } from './orderView';
@@ -33,6 +32,7 @@ export interface Transfer {
   id: string;
   amount: number;
   date: string;
+  note?: string | null;
 }
 
 export interface Payroll {

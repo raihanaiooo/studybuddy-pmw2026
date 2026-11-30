@@ -270,3 +270,10 @@ menyimpan berkas halaman mobile yang ditahan, selama mengikuti aturan bisnis bag
 - Ditunda: Info Bisnis (sampai payroll tersambung), batas reschedule, toleransi terlambat, tanggal gajian. Komplain ditunda: belum ada bukti sering terjadi.
 - Tanpa SQL (`app_settings` sudah ada sejak migration 009).
 
+## 17. Payroll data asli (disetujui Rifky 2026-11-30)
+
+- Gaji sampai Oktober 2026 sudah dibayar. Pendekatan: (A) buat payroll per tutor per bulan lalu tandai lunas dengan transfer bertanggal akhir bulan [dipilih]; (B) tanggal mulai, sesi lama diabaikan, tanpa riwayat.
+- Yang ditandai hanya sesi yang berhak dibayar (layanan lepas selesai, atau paket yang seluruh sesinya selesai). November belum dibayar.
+- Hak tutor dibulatkan ke rupiah penuh per baris (migration 016). SQL: `seed/tandai_gaji_lama.sql`, dijalankan sekali.
+- Menu Payroll: pilih bulan, buat/hitung ulang, catat dan hapus transfer, slip cetak.
+
