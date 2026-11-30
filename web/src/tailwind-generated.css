@@ -25,7 +25,6 @@
     --container-sm: 24rem;
     --container-md: 28rem;
     --container-lg: 32rem;
-    --container-xl: 36rem;
     --container-2xl: 42rem;
     --container-3xl: 48rem;
     --container-5xl: 64rem;
@@ -65,8 +64,6 @@
     --radius-xl: 0.75rem;
     --radius-2xl: 1rem;
     --radius-3xl: 1.5rem;
-    --ease-out: cubic-bezier(0, 0, 0.2, 1);
-    --ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
     --animate-spin: spin 1s linear infinite;
     --blur-sm: 8px;
     --blur-md: 12px;
@@ -610,11 +607,17 @@
   .w-24 {
     width: calc(var(--spacing) * 24);
   }
+  .w-28 {
+    width: calc(var(--spacing) * 28);
+  }
   .w-32 {
     width: calc(var(--spacing) * 32);
   }
   .w-40 {
     width: calc(var(--spacing) * 40);
+  }
+  .w-52 {
+    width: calc(var(--spacing) * 52);
   }
   .w-56 {
     width: calc(var(--spacing) * 56);
@@ -688,6 +691,9 @@
   .shrink-0 {
     flex-shrink: 0;
   }
+  .border-collapse {
+    border-collapse: collapse;
+  }
   .-translate-x-full {
     --tw-translate-x: -100%;
     translate: var(--tw-translate-x) var(--tw-translate-y);
@@ -744,6 +750,9 @@
   }
   .grid-cols-\[12rem_1fr_5rem\] {
     grid-template-columns: 12rem 1fr 5rem;
+  }
+  .grid-cols-\[14rem_1fr\] {
+    grid-template-columns: 14rem 1fr;
   }
   .flex-col {
     flex-direction: column;
@@ -839,6 +848,12 @@
     --tw-space-y-reverse: 0;
     margin-block-start: calc(calc(var(--spacing) * 6) * var(--tw-space-y-reverse));
     margin-block-end: calc(calc(var(--spacing) * 6) * calc(1 - var(--tw-space-y-reverse)));
+  }
+  .gap-x-2 {
+    column-gap: calc(var(--spacing) * 2);
+  }
+  .gap-x-3 {
+    column-gap: calc(var(--spacing) * 3);
   }
   .gap-x-4 {
     column-gap: calc(var(--spacing) * 4);
@@ -1013,6 +1028,12 @@
   }
   .border-t-transparent {
     border-top-color: transparent;
+  }
+  .\!bg-\[\#1F4E79\] {
+    background-color: #1F4E79 !important;
+  }
+  .\!bg-\[\#DDEBF7\] {
+    background-color: #DDEBF7 !important;
   }
   .bg-\[\#00BFA5\]\/15 {
     background-color: color-mix(in oklab, #00BFA5 15%, transparent);
@@ -1209,6 +1230,9 @@
   .p-16 {
     padding: calc(var(--spacing) * 16);
   }
+  .\!px-2 {
+    padding-inline: calc(var(--spacing) * 2) !important;
+  }
   .\!px-2\.5 {
     padding-inline: calc(var(--spacing) * 2.5) !important;
   }
@@ -1340,6 +1364,9 @@
   }
   .text-right {
     text-align: right;
+  }
+  .align-top {
+    vertical-align: top;
   }
   .font-mono {
     font-family: var(--font-mono);
@@ -1473,6 +1500,9 @@
   .whitespace-pre-wrap {
     white-space: pre-wrap;
   }
+  .\!text-white {
+    color: var(--color-white) !important;
+  }
   .text-\[\#0F766E\] {
     color: #0F766E;
   }
@@ -1490,6 +1520,9 @@
   }
   .text-\[\#1E40AF\] {
     color: #1E40AF;
+  }
+  .text-\[\#1F4E79\] {
+    color: #1F4E79;
   }
   .text-\[\#6B7280\] {
     color: #6B7280;
@@ -1511,6 +1544,9 @@
   }
   .text-\[\#B45309\] {
     color: #B45309;
+  }
+  .text-\[\#C00000\] {
+    color: #C00000;
   }
   .text-\[\#E53935\] {
     color: #E53935;
@@ -2131,9 +2167,20 @@
     .print\:hidden {
       display: none;
     }
+    .print\:h-16 {
+      height: calc(var(--spacing) * 16);
+    }
+    :where(.print\:space-y-3 > :not(:last-child)) {
+      --tw-space-y-reverse: 0;
+      margin-block-start: calc(calc(var(--spacing) * 3) * var(--tw-space-y-reverse));
+      margin-block-end: calc(calc(var(--spacing) * 3) * calc(1 - var(--tw-space-y-reverse)));
+    }
     .print\:border-0 {
       border-style: var(--tw-border-style);
       border-width: 0px;
+    }
+    .print\:p-0 {
+      padding: 0px;
     }
     .print\:shadow-none {
       --tw-shadow: 0 0 #0000;
@@ -2371,6 +2418,47 @@ tbody tr:last-child td {
 @media (prefers-reduced-motion: reduce) {
   .page-enter {
     animation: none;
+  }
+}
+@media print {
+  @page {
+    size: A4 landscape;
+    margin: 10mm;
+  }
+  body:has(.print-area) * {
+    visibility: hidden;
+  }
+  body:has(.print-area), body:has(.print-area) :has(.print-area) {
+    background: #fff !important;
+  }
+  .print-area, .print-area * {
+    break-inside: avoid;
+  }
+  .print-area * {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+  body:has(.print-area) :has(.print-area) {
+    height: 0 !important;
+    min-height: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+    transform: none !important;
+    animation: none !important;
+  }
+  .print-area .overflow-x-auto {
+    overflow: visible;
+  }
+  body:has(.print-area) .print-area, body:has(.print-area) .print-area * {
+    visibility: visible;
+  }
+  body:has(.print-area) .print-area {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    border: 0;
+    box-shadow: none;
   }
 }
 @property --tw-translate-x {

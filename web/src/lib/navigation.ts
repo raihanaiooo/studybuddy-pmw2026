@@ -1,6 +1,6 @@
 /** Daftar menu sidebar admin dan alamat-alamat yang berhubungan, tanpa React agar bisa diuji. */
 
-export type NavIconKey = 'dashboard' | 'orders' | 'schedule' | 'payments' | 'leads' | 'tutors' | 'content' | 'diagnostics' | 'settings';
+export type NavIconKey = 'dashboard' | 'orders' | 'schedule' | 'payments' | 'leads' | 'tutors' | 'payroll' | 'content' | 'diagnostics' | 'settings';
 
 export interface NavItem {
   path: string;
@@ -22,7 +22,11 @@ export const NAV_SECTIONS: NavSection[] = [
       { path: '/orders', label: 'Calon Pelanggan', icon: 'leads' },
     ],
   },
-  { heading: 'Tutor', items: [{ path: '/tutors', label: 'Tutor', icon: 'tutors' }] },
+  { heading: 'Tutor', items: [
+      { path: '/tutors', label: 'Tutor', icon: 'tutors' },
+      { path: '/payroll', label: 'Payroll', icon: 'payroll' },
+    ],
+  },
   {
     heading: 'Landing Page',
     items: [
@@ -39,7 +43,6 @@ export const HELD_MOBILE_PREFIXES: readonly string[] = [
   '/payments',
   '/reschedules',
   '/complaints',
-  '/payroll',
   '/tokens',
   '/performance',
 ];
