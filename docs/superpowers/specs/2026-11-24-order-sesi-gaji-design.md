@@ -254,3 +254,19 @@ menyimpan berkas halaman mobile yang ditahan, selama mengikuti aturan bisnis bag
 - Tabel: `manual_orders`, `testimonials`, `universities`. Tidak ada hapus permanen di web.
 - Konten yang dihapus ikut disembunyikan dari landing (`is_published`/`is_active` = false); setelah dipulihkan tetap tersembunyi.
 - SQL hanya menambah kolom (migration 014), dijalankan sebelum tombol hapus baru dipakai. Hak akses tidak diubah.
+
+## 15. Tambah Tutor Manual tanpa akun (disetujui Rifky 2026-11-30)
+
+- Pendekatan: (A) fungsi database `add_tutor`, profil dan data pribadi satu transaksi [dipilih]; (B) dua penyimpanan langsung dari web tanpa SQL, bisa setengah jadi.
+- Wajib: nama, harga per sesi, WhatsApp. Opsional: email, kampus, IPK, rekening, mapel, jenjang, outsourcing, bio. Tutor langsung terverifikasi dan aktif.
+- Nama atau WhatsApp yang sudah ada: peringatan, admin boleh tetap melanjutkan. Dokumen tidak diunggah di form ini.
+- Edge function `create-tutor` tidak lagi dipakai web. Pilihan mapel tutor tetap lima.
+
+## 16. Export dan Pengaturan (disetujui Rifky 2026-11-30)
+
+- Export CSV (pemisah titik koma, koma desimal): Calon Pelanggan sesuai filter dan pencarian; Pengaturan > Ekspor Data untuk order, sesi, pembayaran yang belum dihapus. Payroll menyusul.
+- Pengaturan hanya memuat yang berpengaruh: Layanan & Harga, Aturan (`tutor_pct`, berlaku untuk sesi baru), Template WA (`wa_templates`: tagihan dan info kelas), Ekspor Data.
+- Info kelas: tombol di Jadwal untuk sesi terjadwal milik tutor; WhatsApp hanya dibuka, admin yang mengirim.
+- Ditunda: Info Bisnis (sampai payroll tersambung), batas reschedule, toleransi terlambat, tanggal gajian. Komplain ditunda: belum ada bukti sering terjadi.
+- Tanpa SQL (`app_settings` sudah ada sejak migration 009).
+

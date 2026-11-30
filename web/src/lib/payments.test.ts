@@ -63,6 +63,10 @@ describe('reminderUrl', () => {
     expect(text).toContain('FO063');
     expect(text).toContain('Rp150.000');
   });
+  it('memakai template dari Pengaturan', () => {
+    const [bill] = outstandingBills([order()], [], []);
+    expect(decodeURIComponent(reminderUrl(bill, '{fo}: {sisa}')!.split('text=')[1])).toBe('FO063: Rp150.000');
+  });
   it('kosong bila nomor WA tidak ada atau tidak benar', () => {
     for (const whatsapp of [null, '', '-']) expect(reminderUrl(outstandingBills([order({ whatsapp })], [], [])[0])).toBeNull();
   });

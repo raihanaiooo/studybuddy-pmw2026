@@ -1,8 +1,10 @@
-import { functionErrorMessage } from '../../lib/functionError';
 import { useState } from 'react';
-import { supabase } from '../../lib/supabase';
-import { X, Save, Loader2 } from 'lucide-react';
 import { Portal } from '../ui/Portal';
+import { Chips, Field } from './formParts';
+import { addTutorErrorMessage, duplicateWarning, validateNewTutor, type NewTutorErrors, type NewTutorForm } from '../../lib/addTutor';
+import { addTutor, fetchTutorContacts } from '../../lib/api/addTutor';
+import { askConfirm } from '../../lib/dialogs';
+import { JENJANG_OPTIONS, SUBJECT_OPTIONS } from '../../lib/tutorApplication';
 
 interface Props {
   isOpen: boolean;
@@ -10,162 +12,106 @@ interface Props {
   onSuccess: () => void;
 }
 
-const SUBJECTS = ['mtk', 'fis', 'kim', 'bio', 'ing'];
-const JENJANG = ['smp', 'sma', 'kuliah'];
-
-export function AddTutorModal({ isOpen, onClose, onSuccess }: Props) {
-  const [form, setForm] = useState({
-    full_name: '',
-    email: '',
-    phone: '',
-    university: '',
-    bio: '',
-    price_per_hour: 100000,
-    subjects: [] as string[],
-    jenjang_diajar: [] as string[],
-  });
-  const [saving, setSaving] = useState(false);
-
-  if (!isOpen) return null;
-
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
-    setForm({ ...form, [e.target.name]: e.target.value });
-  };
-
-  const handleCheckbox = (field: 'subjects' | 'jenjang_diajar', value: string) => {
-    setForm((prev) => {
-      const current = prev[field];
-      const updated = current.includes(value)
-        ? current.filter((v) => v !== value)
-        : [...current, value];
-      return { ...prev, [field]: updated };
-    });
-  };
-
-  const handleSubmit = async (e: React.FormEvent) => {
-  e.preventDefault();
-  setSaving(true);
-
-  try {
-    // Kredensial admin kini diproses di Edge Function (service role TIDAK ADA di browser)
-    const { data: result, error: fnError } = await supabase.functions.invoke('create-tutor', {
-      body: {
-        email: form.email,
-        full_name: form.full_name,
-        phone: form.phone,
-        university: form.university,
-        bio: form.bio,
-        price_per_hour: Number(form.price_per_hour),
-        subjects: form.subjects,
-        jenjang_diajar: form.jenjang_diajar,
-      },
-    });
-
-    if (fnError) {
-      throw new Error('Gagal membuat tutor: ' + (await functionErrorMessage(fnError)));
-    }
-    if (result && !result.ok) {
-      throw new Error('Gagal membuat tutor: ' + (result.error ?? 'void'));
-    }
-
-    // Toast tidak memblokir; langsung lanjut ke onSuccess
-    (window as any).showToast('Tutor berhasil ditambahkan!', 'success');
-    onSuccess();
-    onClose();
-
-    setForm({
-      full_name: '', email: '', phone: '', university: '', bio: '',
-      price_per_hour: 100000, subjects: [], jenjang_diajar: []
-    });
-
-  } catch (err: any) {
-    // TAMBAHIN AWAIT JUGA DI SINI
-    await (window.alert as any)(err.message);
-  } finally {
-    setSaving(false);
-  }
+const EMPTY: NewTutorForm = {
+  name: '', price: '', whatsapp: '', email: '', university: '', gpa: '', payout: '', bio: '',
+  subjects: [], jenjang: [], outsourced: false,
 };
 
+/** Dipasang hanya saat terbuka, supaya isian selalu mulai kosong. */
+export function AddTutorModal({ isOpen, ...props }: Props) {
+  return isOpen ? <AddTutorForm {...props} /> : null;
+}
+
+function AddTutorForm({ onClose, onSuccess }: Omit<Props, 'isOpen'>) {
+  const [form, setForm] = useState<NewTutorForm>(EMPTY);
+  const [fieldErrors, setFieldErrors] = useState<NewTutorErrors>({});
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const set = <K extends keyof NewTutorForm>(key: K, value: NewTutorForm[K]) => setForm((f) => ({ ...f, [key]: value }));
+  const text = (key: 'name' | 'price' | 'whatsapp' | 'email' | 'university' | 'gpa' | 'payout' | 'bio') => ({
+    value: form[key],
+    onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => set(key, e.target.value),
+  });
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    const { errors, value } = validateNewTutor(form);
+    setFieldErrors(errors);
+    if (!value) {
+      setError('Periksa isian yang bertanda merah.');
+      return;
+    }
+    setSaving(true);
+    setError(null);
+    try {
+      const warning = duplicateWarning(await fetchTutorContacts(), value.full_name, value.whatsapp);
+      if (warning && !(await askConfirm(`${warning}\n\nTetap tambahkan tutor baru?`))) return;
+      await addTutor(value);
+      (window as any).showToast('Tutor berhasil ditambahkan.', 'success');
+      onSuccess();
+      onClose();
+    } catch (err: any) {
+      setError(addTutorErrorMessage(err));
+    } finally {
+      setSaving(false);
+    }
+  }
+
   return (
-    <Portal><div className="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4 overflow-y-auto">
-      <div className="card shadow-2xl max-w-xl w-full p-6 my-4">
-        <div className="flex items-center justify-between mb-4">
-          <h3 className="text-lg font-bold text-[var(--ink)]">Tambah Tutor Manual</h3>
-          <button onClick={onClose} className="p-1.5 rounded-lg text-[var(--mute)] hover:bg-[var(--hov)]">
-            <X size={18} />
-          </button>
-        </div>
+    <Portal>
+      <div className="fixed inset-0 bg-black/40 z-50 flex items-start sm:items-center justify-center p-4 overflow-y-auto">
+        <form onSubmit={submit} noValidate className="card w-full max-w-lg p-6 my-auto space-y-4">
+          <h2 className="text-xl font-bold text-[var(--ink)]">Tambah Tutor</h2>
 
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="block text-sm font-semibold mb-1">Nama Lengkap *</label>
-              <input required name="full_name" value={form.full_name} onChange={handleChange} className="inp" placeholder="Alya Rahma" />
-            </div>
-            <div>
-              <label className="block text-sm font-semibold mb-1">Email *</label>
-              <input required type="email" name="email" value={form.email} onChange={handleChange} className="inp" placeholder="alya@email.com" />
-            </div>
+          <div className="grid sm:grid-cols-2 gap-3">
+            <Field label="Nama *" error={fieldErrors.name}>
+              <input {...text('name')} className="inp mt-1" />
+            </Field>
+            <Field label="Harga per sesi (Rp) *" error={fieldErrors.price}>
+              <input inputMode="decimal" {...text('price')} className="inp mt-1" placeholder="75.000" />
+            </Field>
+            <Field label="WhatsApp *" error={fieldErrors.whatsapp}>
+              <input inputMode="tel" {...text('whatsapp')} className="inp mt-1" placeholder="08xxxxxxxxxx" />
+            </Field>
+            <Field label="Email" error={fieldErrors.email}>
+              <input type="text" inputMode="email" {...text('email')} className="inp mt-1" />
+            </Field>
+            <Field label="Kampus" error={fieldErrors.university}>
+              <input {...text('university')} className="inp mt-1" />
+            </Field>
+            <Field label="IPK" error={fieldErrors.gpa}>
+              <input inputMode="decimal" {...text('gpa')} className="inp mt-1" placeholder="3.75" />
+            </Field>
           </div>
-
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="block text-sm font-semibold mb-1">No. WhatsApp</label>
-              <input name="phone" value={form.phone} onChange={handleChange} className="inp" placeholder="08xxxx" />
-            </div>
-            <div>
-              <label className="block text-sm font-semibold mb-1">Universitas</label>
-              <input name="university" value={form.university} onChange={handleChange} className="inp" placeholder="ITB" />
-            </div>
-          </div>
-
+          <Field label="Rekening / e-wallet" error={fieldErrors.payout} hint="Contoh: BCA 1234567890 a.n. Nama, atau DANA 08xxxxxxxxxx">
+            <input {...text('payout')} className="inp mt-1" />
+          </Field>
           <div>
-            <label className="block text-sm font-semibold mb-1">Harga per Sesi (Rp)</label>
-            <input type="number" name="price_per_hour" value={form.price_per_hour} onChange={handleChange} className="inp" />
+            <span className="text-xs font-semibold text-[var(--mute)]">Mata pelajaran</span>
+            <div className="mt-1"><Chips options={SUBJECT_OPTIONS} value={form.subjects} onChange={(v) => set('subjects', v)} /></div>
           </div>
-
           <div>
-            <label className="block text-sm font-semibold mb-2">Mata Pelajaran</label>
-            <div className="flex flex-wrap gap-2">
-              {SUBJECTS.map((s) => (
-                <button
-                  key={s} type="button" onClick={() => handleCheckbox('subjects', s)}
-                  className={`px-3 py-1.5 rounded-lg text-sm font-bold border ${form.subjects.includes(s) ? 'bg-[var(--blue)] text-white border-[var(--blue)]' : 'bg-[var(--soft)] border-[var(--line)] text-[var(--mute)]'}`}
-                >
-                  {s.toUpperCase()}
-                </button>
-              ))}
-            </div>
+            <span className="text-xs font-semibold text-[var(--mute)]">Jenjang diajar</span>
+            <div className="mt-1"><Chips options={JENJANG_OPTIONS} value={form.jenjang} onChange={(v) => set('jenjang', v)} /></div>
           </div>
+          <label className="flex items-center gap-2 text-sm font-semibold">
+            <input type="checkbox" checked={form.outsourced} onChange={(e) => set('outsourced', e.target.checked)} />
+            Tutor outsourcing
+          </label>
+          <Field label="Bio" error={fieldErrors.bio}>
+            <textarea rows={2} {...text('bio')} className="inp mt-1" />
+          </Field>
 
-          <div>
-            <label className="block text-sm font-semibold mb-2">Jenjang Diajar</label>
-            <div className="flex flex-wrap gap-2">
-              {JENJANG.map((j) => (
-                <button
-                  key={j} type="button" onClick={() => handleCheckbox('jenjang_diajar', j)}
-                  className={`px-3 py-1.5 rounded-lg text-sm font-bold border ${form.jenjang_diajar.includes(j) ? 'bg-[var(--blue)] text-white border-[var(--blue)]' : 'bg-[var(--soft)] border-[var(--line)] text-[var(--mute)]'}`}
-                >
-                  {j.toUpperCase()}
-                </button>
-              ))}
-            </div>
-          </div>
+          <p className="text-xs text-[var(--mute)]">WhatsApp, email, dan rekening hanya bisa dilihat admin. Tutor langsung terverifikasi dan aktif, tanpa akun login.</p>
 
-          <div>
-            <label className="block text-sm font-semibold mb-1">Bio Singkat</label>
-            <textarea name="bio" rows={2} value={form.bio} onChange={handleChange} className="inp resize-none" placeholder="Spesialis persiapan UTBK..." />
-          </div>
-
-          <div className="flex justify-end gap-3 pt-4 border-t border-[var(--line)]">
-            <button type="button" onClick={onClose} className="btn">Batal</button>
-            <button type="submit" disabled={saving} className="btn btn-p">
-              {saving ? <Loader2 size={16} className="animate-spin" /> : <Save size={16} />}
-              Simpan Tutor
-            </button>
+          {error && <p role="alert" className="text-sm text-[#991B1B]">{error}</p>}
+          <div className="flex justify-end gap-2 pt-2">
+            <button type="button" onClick={onClose} className="px-4 py-2 font-bold text-[var(--mute)]">Batal</button>
+            <button type="submit" disabled={saving} className="btn btn-p">{saving ? 'Menyimpan...' : 'Simpan'}</button>
           </div>
         </form>
       </div>
-    </div></Portal>
+    </Portal>
   );
 }

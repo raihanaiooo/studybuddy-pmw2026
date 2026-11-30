@@ -1,6 +1,6 @@
 /** Tagihan dan riwayat pembayaran untuk menu Pembayaran (tanpa React agar bisa diuji). */
 import { formatRupiah } from './orderView';
-import { normalizeWhatsapp } from './tutorApplication';
+import { DEFAULT_TEMPLATES, fillTemplate, waLink } from './waTemplates';
 
 export interface BillOrder {
   id: string;
@@ -68,11 +68,8 @@ export function searchRows<T extends { form_no: string; buddy_name: string }>(ro
   return rows.filter((r) => !q || `${r.form_no} ${r.buddy_name}`.toLowerCase().includes(q));
 }
 
-export function reminderUrl(bill: Bill): string | null {
-  const wa = normalizeWhatsapp((bill.whatsapp ?? '').trim());
-  if (!/^62[0-9]{8,13}$/.test(wa)) return null;
-  const text =
-    `Halo Kak ${bill.buddy_name}, ini pengingat dari Study Buddy untuk order ${bill.form_no} (${bill.service_name}). ` +
-    `Sisa pembayaran: ${formatRupiah(bill.remaining)}. Kalau sudah dibayar, mohon kirim buktinya ya. Terima kasih 🙏`;
-  return `https://wa.me/${wa}?text=${encodeURIComponent(text)}`;
+export function reminderUrl(bill: Bill, template: string = DEFAULT_TEMPLATES.tagihan): string | null {
+  return waLink(bill.whatsapp, fillTemplate(template, {
+    buddy: bill.buddy_name, fo: bill.form_no, layanan: bill.service_name, sisa: formatRupiah(bill.remaining),
+  }));
 }
