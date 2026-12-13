@@ -67,8 +67,16 @@ EOF
 elif [ ! -f "$APP_DIR/.env" ]; then
   SUPABASE_URL="${VITE_SUPABASE_URL:-}"
   SUPABASE_ANON_KEY="${VITE_SUPABASE_ANON_KEY:-}"
-  [ -n "$SUPABASE_URL" ] || read -rp "VITE_SUPABASE_URL: " SUPABASE_URL
-  [ -n "$SUPABASE_ANON_KEY" ] || read -rp "VITE_SUPABASE_ANON_KEY: " SUPABASE_ANON_KEY
+  if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_ANON_KEY" ]; then
+    if [ -t 0 ]; then
+      [ -n "$SUPABASE_URL" ] || read -rp "VITE_SUPABASE_URL: " SUPABASE_URL
+      [ -n "$SUPABASE_ANON_KEY" ] || read -rp "VITE_SUPABASE_ANON_KEY: " SUPABASE_ANON_KEY
+    else
+      echo "ERROR: VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY kosong." >&2
+      echo "Isi GitHub secrets dengan nama persis itu, lalu jalankan ulang workflow." >&2
+      exit 1
+    fi
+  fi
   cat > "$APP_DIR/.env" <<EOF
 VITE_SUPABASE_URL=$SUPABASE_URL
 VITE_SUPABASE_ANON_KEY=$SUPABASE_ANON_KEY
