@@ -129,5 +129,53 @@ begin
 end $$;
 revoke execute on function public.save_my_availability(jsonb) from public, anon;
 grant execute on function public.save_my_availability(jsonb) to authenticated;
+-- ============================================================
+-- Akun tutor web hanya menulis lewat RPC
+-- Policy lama (tutors_update_self, docs_all_owner, dan lainnya) dibuat untuk aplikasi mobile dan baru
+-- mengenai tutor setelah tutors.user_id terisi. Akun yang diundang lewat web ditandai di sini (hanya
+-- oleh edge function) dan ditolak menulis langsung. Akun aplikasi mobile tidak terpengaruh.
+-- Tabel baru di migration berikutnya perlu policy yang sama.
+-- ============================================================
+create table if not exists public.tutor_web_accounts (
+  user_id    uuid primary key references public.users(id) on delete cascade,
+  created_at timestamptz not null default now()
+);
+alter table public.tutor_web_accounts enable row level security;
+revoke all on public.tutor_web_accounts from anon, authenticated;
+
+create or replace function public.is_web_tutor() returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from public.tutor_web_accounts where user_id = auth.uid())
+$$;
+revoke execute on function public.is_web_tutor() from public, anon;
+grant execute on function public.is_web_tutor() to authenticated;
+
+do $$
+declare t text;
+begin
+  for t in select c.relname from pg_class c join pg_namespace n on n.oid = c.relnamespace
+            where n.nspname = 'public' and c.relkind = 'r' and c.relrowsecurity loop
+    execute format('drop policy if exists web_tutor_no_insert on public.%I', t);
+    execute format('drop policy if exists web_tutor_no_update on public.%I', t);
+    execute format('drop policy if exists web_tutor_no_delete on public.%I', t);
+    execute format('create policy web_tutor_no_insert on public.%I as restrictive for insert to authenticated with check (not public.is_web_tutor())', t);
+    execute format('create policy web_tutor_no_update on public.%I as restrictive for update to authenticated using (not public.is_web_tutor())', t);
+    execute format('create policy web_tutor_no_delete on public.%I as restrictive for delete to authenticated using (not public.is_web_tutor())', t);
+  end loop;
+end $$;
+
+-- Menghapus akun login tidak boleh ikut menghapus data tutor (beserta jam kosong dan dokumennya).
+do $$
+declare c text;
+begin
+  select conname into c from pg_constraint
+   where conrelid = 'public.tutors'::regclass and contype = 'f'
+     and conkey = array[(select attnum from pg_attribute where attrelid = 'public.tutors'::regclass and attname = 'user_id')];
+  if c is not null then
+    execute format('alter table public.tutors drop constraint %I', c);
+    alter table public.tutors add constraint tutors_user_id_fkey foreign key (user_id) references public.users(id) on delete set null;
+  end if;
+end $$;
+
 -- Muat ulang daftar fungsi di API Supabase.
 notify pgrst, 'reload schema';

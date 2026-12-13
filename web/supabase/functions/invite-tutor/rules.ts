@@ -18,6 +18,6 @@ export function decideInvite({ tutor, email, existing }: InviteInput): InviteDec
     return { action: 'reset', userId: existing.id };
   }
   if (!email) return { error: 'Isi email tutor dulu.' };
-  if (existing) return { error: 'Email ini sudah dipakai akun lain. Pakai email lain, atau hapus akun lamanya di Supabase > Authentication.' };
+  if (existing) return { error: 'Email ini sudah dipakai akun lain. Pakai email lain untuk tutor ini.' };
   return { action: 'create' };
 }

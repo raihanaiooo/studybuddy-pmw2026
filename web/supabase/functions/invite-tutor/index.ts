@@ -66,8 +66,9 @@ Deno.serve(async (req) => {
 
     const fail = async (message: string) => {
       if (createdId) {
-        await db.from('tutors').update({ user_id: null }).eq('id', tutorId).eq('user_id', createdId);
-        await db.auth.admin.deleteUser(createdId);
+        // akun hanya dihapus bila sudah pasti terlepas dari data tutor
+        const { error: unlinkError } = await db.from('tutors').update({ user_id: null }).eq('id', tutorId).eq('user_id', createdId);
+        if (!unlinkError) await db.auth.admin.deleteUser(createdId);
       }
       return json(400, { error: message });
     };
@@ -76,6 +77,11 @@ Deno.serve(async (req) => {
       const { data: linked, error } = await db.from('tutors').update({ user_id: createdId }).eq('id', tutorId).is('user_id', null).select('id');
       if (error || !linked?.length) return await fail('Gagal menghubungkan akun ke tutor: ' + (error?.message ?? 'coba lagi'));
     }
+
+    // tanda akun web harus ada sebelum tautan diberikan: akun ini hanya boleh menulis lewat RPC (migration 018)
+    const userId = createdId ?? (decision as { userId: string }).userId;
+    const { error: markError } = await db.from('tutor_web_accounts').upsert({ user_id: userId });
+    if (markError) return await fail('Gagal menyiapkan akun. Pastikan jam-kosong-1-apply.sql sudah dijalankan: ' + markError.message);
 
     const { data: link, error: linkError } = await db.auth.admin.generateLink({ type: 'recovery', email: accountEmail! });
     if (linkError || !link.properties?.hashed_token) return await fail('Gagal membuat tautan: ' + (linkError?.message ?? 'tidak diketahui'));

@@ -2,6 +2,17 @@
 \i order_stubs.sql
 \i ../migration/009_order_inti.sql
 \i ../migration/010_tutor_tanpa_akun.sql
+
+-- aturan lama di database nyata (salinan dari hak_akses.test.sql) yang baru berlaku setelah tutor punya akun
+alter table public.tutors add constraint tutors_user_id_fkey foreign key (user_id) references public.users(id) on delete cascade;
+alter table public.tutors enable row level security;
+create policy tutors_select_all on public.tutors for select to public using (true);
+create policy tutors_insert_self on public.tutors for insert to public with check (user_id = auth.uid());
+create policy tutors_update_self on public.tutors for update to public using (user_id = auth.uid()) with check (user_id = auth.uid());
+alter table public.tutor_documents enable row level security;
+create policy docs_all_owner on public.tutor_documents for all to public
+  using (tutor_id in (select id from public.tutors where user_id = auth.uid()) or public.is_admin())
+  with check (tutor_id in (select id from public.tutors where user_id = auth.uid()) or public.is_admin());
 \i ../migration/018_jam_kosong.sql
 \i ../migration/018_jam_kosong.sql
 
@@ -98,4 +109,24 @@ begin
   if m = 'ok' then raise exception 'GAGAL [insert langsung]'; end if;
   m := th.as_user('authenticated', ua, 'delete from public.tutor_weekly_slots');
   if m = 'ok' then raise exception 'GAGAL [delete langsung]'; end if;
+  -- [akun web tidak menulis tabel langsung] B masih akun biasa (aplikasi mobile), A diundang lewat web
+  insert into public.tutor_web_accounts (user_id) values (ua);
+  perform th.as_user('authenticated', ua, format('update public.tutors set full_name = %L where id = %L', 'Ganti', ta));
+  if (select full_name from public.tutors where id = ta) <> 'A' then raise exception 'GAGAL [web: ubah profil]'; end if;
+  perform th.as_user('authenticated', ua, format('delete from public.tutor_documents where tutor_id = %L', ta));
+  if (select count(*) from public.tutor_documents where tutor_id = ta) <> 4 then raise exception 'GAGAL [web: hapus dokumen]'; end if;
+  perform th.as_user('authenticated', ua, format('update public.tutor_documents set file_url = %L where tutor_id = %L', 'x', ta));
+  if exists (select 1 from public.tutor_documents where tutor_id = ta and file_url = 'x') then raise exception 'GAGAL [web: ubah dokumen]'; end if;
+  m := th.as_user('authenticated', ua, format('insert into public.tutors (user_id, full_name) values (%L, %L)', ua, 'Kedua'));
+  if m = 'ok' then raise exception 'GAGAL [web: tambah tutor]'; end if;
+  m := th.as_user('authenticated', ua, format('select public.save_my_availability(%L)', dasar));
+  if m <> 'ok' then raise exception 'GAGAL [web: RPC tetap jalan]: %', m; end if;
+  perform th.as_user('authenticated', ub, format('update public.tutors set full_name = %L where id = %L', 'B baru', tb));
+  if (select full_name from public.tutors where id = tb) <> 'B baru' then raise exception 'GAGAL [akun mobile tidak berubah]'; end if;
+  m := th.as_user('authenticated', ua, format('delete from public.tutor_web_accounts where user_id = %L', ua));
+  if m = 'ok' then raise exception 'GAGAL [web: lepas tanda sendiri]'; end if;
+
+  -- [hapus akun login] data tutor tetap ada
+  delete from public.users where id = ua;
+  if not exists (select 1 from public.tutors where id = ta and user_id is null) then raise exception 'GAGAL [hapus akun menghapus tutor]'; end if;
 end $$;
