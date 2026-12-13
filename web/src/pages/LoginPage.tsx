@@ -2,6 +2,7 @@ import { Logo } from '../components/ui/Logo';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
+import { homePath } from '../lib/homePath';
 import { LogIn, Mail, Lock, Eye, EyeOff } from 'lucide-react';
 
 export function LoginPage() {
@@ -26,11 +27,12 @@ export function LoginPage() {
       const { data: user, error: userError } = await supabase.from('users').select('role').eq('id', data.user.id).single();
       if (userError) throw userError;
 
-      if (user?.role !== 'admin') {
+      const home = homePath(user?.role ?? '');
+      if (!home) {
         await supabase.auth.signOut();
-        throw new Error('Akun ini bukan admin.');
+        throw new Error('Akun ini tidak punya akses web.');
       }
-      navigate('/dashboard');
+      navigate(home);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Login gagal');
     } finally {
@@ -56,7 +58,7 @@ export function LoginPage() {
         <div className="w-full max-w-md">
           <div className="lg:hidden mb-6"><Logo size={48} wordmark={false} /></div>
           <h2 className="text-2xl font-extrabold text-[var(--ink)] mb-2">Selamat Datang Kembali</h2>
-          <p className="text-[var(--mute)] mb-8">Masuk ke akun Admin Study Buddy kamu.</p>
+          <p className="text-[var(--mute)] mb-8">Masuk ke akun Study Buddy kamu.</p>
 
           <form onSubmit={handleSubmit} className="space-y-4">
 
@@ -70,7 +72,7 @@ export function LoginPage() {
                   value={email}
                   onChange={e => setEmail(e.target.value)}
                   required
-                  placeholder="admin@studybuddy.test"
+                  placeholder="nama@email.com"
                   className="inp !pl-10" // <--- FIX: pakai !pl-10 biar padding-nya nempel
                 />
               </div>
