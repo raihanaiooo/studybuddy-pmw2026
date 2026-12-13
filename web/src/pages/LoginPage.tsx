@@ -1,3 +1,4 @@
+import { Logo } from '../components/ui/Logo';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
@@ -42,7 +43,7 @@ export function LoginPage() {
       {/* KIRI: Branding */}
       <div className="hidden lg:flex w-1/2 bg-[var(--blue)] flex-col justify-center p-16 text-white relative overflow-hidden">
         <div className="relative z-10">
-          <div className="w-16 h-16 bg-white/20 rounded-2xl flex items-center justify-center text-3xl font-extrabold mb-8 backdrop-blur-md">SB</div>
+          <div className="w-20 h-20 bg-white rounded-2xl grid place-items-center mb-8"><Logo size={64} wordmark={false} /></div>
           <h1 className="text-4xl font-extrabold mb-4 leading-tight">Kelola Study Buddy dengan Mudah.</h1>
           <p className="text-white/80 text-lg max-w-md">Pantau orderan, verifikasi tutor, dan atur konten landing page dalam satu dashboard.</p>
         </div>
@@ -53,7 +54,7 @@ export function LoginPage() {
       {/* KANAN: Form */}
       <div className="w-full lg:w-1/2 flex items-center justify-center p-6">
         <div className="w-full max-w-md">
-          <div className="lg:hidden w-12 h-12 bg-[var(--blue)] rounded-xl flex items-center justify-center text-xl font-extrabold text-white mb-6">SB</div>
+          <div className="lg:hidden mb-6"><Logo size={48} wordmark={false} /></div>
           <h2 className="text-2xl font-extrabold text-[var(--ink)] mb-2">Selamat Datang Kembali</h2>
           <p className="text-[var(--mute)] mb-8">Masuk ke akun Admin Study Buddy kamu.</p>
 

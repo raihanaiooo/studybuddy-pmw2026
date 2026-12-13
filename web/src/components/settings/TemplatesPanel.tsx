@@ -6,7 +6,7 @@ import { DEFAULT_TEMPLATES, TEMPLATE_INFO, fillTemplate, validateTemplate, type 
 const KEYS = Object.keys(TEMPLATE_INFO) as TemplateKey[];
 
 const SAMPLE: Record<string, string> = {
-  buddy: 'Budi', fo: 'FO063', layanan: 'Paket Contoh', mapel: 'Kimia', sisa: 'Rp150.000',
+  buddy: 'Budi', fo: 'FO063', layanan: 'Paket Contoh', mapel: 'Kimia', sisa: 'Rp150.000', rekening: 'BCA 1234567890 a.n. Contoh',
   jadwal: 'Selasa, 1 Desember 2026 pukul 19:00 WIB', tutor: 'Tutor Contoh', link: 'https://meet.google.com/contoh',
 };
 

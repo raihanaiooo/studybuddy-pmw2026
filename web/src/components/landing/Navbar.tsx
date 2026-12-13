@@ -1,12 +1,12 @@
+import { Logo } from '../ui/Logo';
 import { Link } from 'react-router-dom';
 
 export function Navbar() {
   return (
     <header className="sticky top-0 z-40 border-b border-[var(--line)] bg-[var(--bg)]/90 backdrop-blur-md">
       <nav className="max-w-6xl mx-auto px-5 h-16 flex items-center justify-between">
-        <Link to="/" className="text-2xl font-extrabold tracking-tight flex items-center gap-2 text-[var(--ink)]">
-          <span className="grid place-items-center w-9 h-9 rounded-xl bg-[var(--blue)] text-white text-lg -rotate-6">S</span>
-          Study<span className="text-[var(--blue)]">Buddy</span>
+        <Link to="/" className="flex items-center">
+          <Logo size={32} />
         </Link>
         <div className="hidden md:flex items-center gap-8 font-semibold text-[var(--mute)]">
           <a className="hover:text-[var(--ink)] transition" href="#tutor">Cari Tutor</a>

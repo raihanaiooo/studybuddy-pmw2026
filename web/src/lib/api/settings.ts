@@ -1,3 +1,4 @@
+import { DEFAULT_BUSINESS, mergeBusiness, type Business } from '../business';
 import { supabase } from '../supabase';
 import { DEFAULT_TEMPLATES, mergeTemplates, type WaTemplates } from '../waTemplates';
 
@@ -29,3 +30,18 @@ export async function fetchTemplates(): Promise<WaTemplates> {
 export const fetchTemplatesOrDefault = () => fetchTemplates().catch(() => DEFAULT_TEMPLATES);
 
 export const saveTemplates = (templates: WaTemplates) => writeSetting('wa_templates', templates);
+
+export async function fetchBusiness(): Promise<Business> {
+  return mergeBusiness(await readSetting('business'));
+}
+
+export const saveBusiness = (business: Business) => writeSetting('business', business);
+
+/** Untuk slip dan pesan tagihan: bila pengaturan tidak terbaca, pakai isi bawaan. */
+export const fetchBusinessOrDefault = () => fetchBusiness().catch(() => DEFAULT_BUSINESS);
+
+/** Untuk pengunjung: hanya kontak publik (migration 017). Sebelum SQL dijalankan, pakai bawaan. */
+export async function fetchPublicBusiness(): Promise<Business> {
+  const { data, error } = await supabase.rpc('public_business');
+  return error ? DEFAULT_BUSINESS : mergeBusiness(data);
+}

@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { AlertCircle, Loader2, MessageCircle, Search } from 'lucide-react';
 import { MoneyModal } from '../components/order/MoneyModal';
 import { fetchPaymentData, type PaymentData } from '../lib/api/paymentAdmin';
-import { fetchTemplatesOrDefault } from '../lib/api/settings';
+import { fetchBusinessOrDefault, fetchTemplatesOrDefault } from '../lib/api/settings';
 import { DEFAULT_TEMPLATES } from '../lib/waTemplates';
 import { amountText, orderSaveMessage } from '../lib/orderInput';
 import { formatRupiah, todayWib } from '../lib/orderView';
@@ -25,9 +25,11 @@ export function PaymentOverviewPage() {
   const [paying, setPaying] = useState<Bill | null>(null);
 
   const [template, setTemplate] = useState(DEFAULT_TEMPLATES.tagihan);
+  const [rekening, setRekening] = useState('');
 
   useEffect(() => {
     fetchTemplatesOrDefault().then((t) => setTemplate(t.tagihan));
+    fetchBusinessOrDefault().then((b) => setRekening(b.rekening));
   }, []);
 
   const load = useCallback(() => {
@@ -120,7 +122,7 @@ export function PaymentOverviewPage() {
                   </thead>
                   <tbody>
                     {shownBills.map((b) => {
-                      const url = reminderUrl(b, template);
+                      const url = reminderUrl(b, template, rekening);
                       return (
                         <tr key={b.id} className="border-t border-[var(--line)]">
                           <td className={`${cell} whitespace-nowrap`}>
