@@ -108,7 +108,12 @@ $DOMAIN, www.$DOMAIN {
     reverse_proxy 127.0.0.1:8080
 }
 EOF
-sudo systemctl reload caddy || sudo systemctl restart caddy
+sudo systemctl restart caddy
+sleep 5
+echo "==> Status Caddy & sertifikat"
+sudo systemctl --no-pager --lines=0 status caddy || true
+sudo journalctl -u caddy --no-pager -n 30 || true
+curl -skI --max-time 10 "https://$DOMAIN" | head -5 || echo "HTTPS belum menjawab (sertifikat mungkin masih diterbitkan)"
 
 echo
 echo "Selesai. Cek https://$DOMAIN (butuh DNS sudah resolve ke IP VPS ini)."
