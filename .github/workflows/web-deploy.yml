@@ -5,6 +5,8 @@ on:
     branches: [deployment]
     paths:
       - 'web/**'
+      - 'scripts/**'
+      - 'docker-compose.yml'
       - '.github/workflows/web-deploy.yml'
   workflow_dispatch:  # bisa trigger manual
 
@@ -47,16 +49,34 @@ jobs:
             -t studybuddy-web:latest \
             ./web
 
-      # TODO: Deploy ke VPS setelah VPS siap
-      # - name: Deploy to VPS via SSH
-      #   uses: appleboy/ssh-action@v1
-      #   with:
-      #     host: ${{ secrets.VPS_HOST }}
-      #     username: ${{ secrets.VPS_USER }}
-      #     key: ${{ secrets.VPS_SSH_KEY }}
-      #     port: ${{ secrets.VPS_PORT || 22 }}
-      #     script: |
-      #       cd /opt/studybuddy
-      #       git pull origin deployment
-      #       docker compose up -d --build
-      #       docker system prune -f
+      # Deploy ke VPS Biznet Gio (friendlystudybuddy.com).
+      # Secrets yang dibutuhkan: VPS_HOST, VPS_USER, VPS_SSH_KEY,
+      # VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY.
+      # Script bootstrap idempotent: deploy pertama memasang Docker,
+      # Caddy, firewall; deploy berikutnya tinggal pull + rebuild.
+      - name: Deploy to VPS via SSH
+        uses: appleboy/ssh-action@v1
+        env:
+          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          port: ${{ secrets.VPS_PORT || 22 }}
+          envs: VITE_SUPABASE_URL,VITE_SUPABASE_ANON_KEY
+          script: |
+            set -e
+            if [ ! -d /opt/studybuddy/.git ]; then
+              sudo apt-get update -y
+              sudo apt-get install -y git
+              sudo mkdir -p /opt/studybuddy
+              sudo chown "$USER":"$USER" /opt/studybuddy
+              git clone --branch deployment https://github.com/raihanaiooo/studybuddy-pmw2026.git /opt/studybuddy
+            fi
+            cd /opt/studybuddy
+            git fetch origin deployment
+            git checkout deployment
+            git pull --ff-only origin deployment
+            bash scripts/bootstrap-vps.sh
+            docker system prune -f
