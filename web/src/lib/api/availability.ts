@@ -38,3 +38,13 @@ export async function fetchMyTutor(): Promise<{ id: string; full_name: string; s
   if (tutor.error) throw tutor.error;
   return tutor.data;
 }
+
+/** Tautan atur password lewat edge function; galat fungsi diteruskan apa adanya. */
+export async function inviteTutor(tutorId: string): Promise<string> {
+  const { data, error } = await supabase.functions.invoke('invite-tutor', { body: { tutor_id: tutorId } });
+  if (error) {
+    const body = await (error as { context?: Response }).context?.json?.().catch(() => null);
+    throw new Error(body?.error ?? 'Fungsi undangan belum bisa dihubungi. Pastikan invite-tutor sudah di-deploy.');
+  }
+  return data.token_hash as string;
+}
