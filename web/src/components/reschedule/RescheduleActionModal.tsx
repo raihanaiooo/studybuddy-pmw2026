@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Portal } from '../ui/Portal';
 
 type ActionType = 'approve' | 'reject';
 
@@ -37,7 +38,7 @@ export function RescheduleActionModal({
 
   async function handleConfirm() {
     if (action === 'reject' && !note.trim()) {
-      alert('Catatan alasan wajib diisi saat menolak');
+      await (window.alert as any)('Catatan alasan wajib diisi saat menolak');
       return;
     }
     setLoading(true);
@@ -46,14 +47,14 @@ export function RescheduleActionModal({
       setNote('');
       onClose();
     } catch (e) {
-      alert(e instanceof Error ? e.message : 'Terjadi kesalahan');
+      await (window.alert as any)(e instanceof Error ? e.message : 'Terjadi kesalahan');
     } finally {
       setLoading(false);
     }
   }
 
   return (
-    <div className="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4">
+    <Portal><div className="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4">
       <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6">
         <h3 className="text-lg font-bold text-[#1A1F3C] mb-2">{c.title}</h3>
         <p className="text-sm text-[#6B7280] mb-4">
@@ -105,6 +106,6 @@ export function RescheduleActionModal({
           </button>
         </div>
       </div>
-    </div>
+    </div></Portal>
   );
 }

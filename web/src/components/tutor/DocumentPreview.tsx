@@ -49,7 +49,7 @@ export function DocumentPreview({ document }: Props) {
     async function load() {
       setLoading(true);
       try {
-        const url = await getSignedUrl(document.file_url!);
+        const url = await getSignedUrl(document.file_url!, document.storage_bucket);
         if (mounted) setSignedUrl(url);
       } catch (e) {
         if (mounted) {
@@ -64,7 +64,7 @@ export function DocumentPreview({ document }: Props) {
     return () => {
       mounted = false;
     };
-  }, [document.file_url]);
+  }, [document.file_url, document.storage_bucket]);
 
   const isPdf = signedUrl?.toLowerCase().includes('.pdf') ?? false;
 

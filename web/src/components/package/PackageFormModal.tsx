@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
+import { X, Save, Loader2 } from 'lucide-react';
 import type { Package, PackageFormData } from '../../types/package';
+import { Portal } from '../ui/Portal';
 
 interface Props {
   isOpen: boolean;
@@ -13,6 +15,7 @@ const emptyForm: PackageFormData = {
   session_count: 1,
   validity_days: 35,
   reschedule_quota: 0,
+  max_tutors: 1,
   is_refundable: false,
   price: 0,
   description: '',
@@ -30,6 +33,7 @@ export function PackageFormModal({ isOpen, editing, onClose, onSubmit }: Props) 
         session_count: editing.session_count,
         validity_days: editing.validity_days,
         reschedule_quota: editing.reschedule_quota,
+        max_tutors: editing.max_tutors ?? 1,
         is_refundable: editing.is_refundable,
         price: editing.price,
         description: editing.description ?? '',
@@ -45,11 +49,15 @@ export function PackageFormModal({ isOpen, editing, onClose, onSubmit }: Props) 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!form.package_name.trim()) {
-      alert('Nama paket wajib diisi');
+      await (window.alert as any)('Nama paket wajib diisi');
       return;
     }
     if (form.price <= 0) {
-      alert('Harga harus lebih dari 0');
+      await (window.alert as any)('Harga harus lebih dari 0');
+      return;
+    }
+    if (form.max_tutors < 1) {
+      await (window.alert as any)('Max Tutor minimal 1');
       return;
     }
     setSaving(true);
@@ -57,7 +65,7 @@ export function PackageFormModal({ isOpen, editing, onClose, onSubmit }: Props) 
       await onSubmit(form);
       onClose();
     } catch (e) {
-      alert(e instanceof Error ? e.message : 'Terjadi kesalahan');
+      await (window.alert as any)(e instanceof Error ? e.message : 'Terjadi kesalahan');
     } finally {
       setSaving(false);
     }
@@ -71,15 +79,26 @@ export function PackageFormModal({ isOpen, editing, onClose, onSubmit }: Props) 
   }
 
   return (
-    <div className="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4 overflow-y-auto">
-      <div className="bg-white rounded-2xl shadow-2xl max-w-lg w-full p-6 my-4">
-        <h3 className="text-lg font-bold text-[#1A1F3C] mb-4">
-          {editing ? 'Edit Paket' : 'Tambah Paket Baru'}
-        </h3>
+    <Portal><div className="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4 overflow-y-auto">
+      <div className="card shadow-2xl max-w-lg w-full p-6 my-4">
+        <div className="flex items-center justify-between mb-4">
+          <h3 className="text-lg font-bold text-[var(--ink)]">
+            {editing ? 'Edit Paket' : 'Tambah Paket Baru'}
+          </h3>
+          <button
+            type="button"
+            onClick={onClose}
+            disabled={saving}
+            className="p-1.5 rounded-lg text-[var(--mute)] hover:bg-[var(--hov)] disabled:opacity-50"
+            aria-label="Tutup"
+          >
+            <X size={18} />
+          </button>
+        </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="block text-sm font-semibold text-[#1A1F3C] mb-2">
+            <label className="block text-sm font-semibold text-[var(--ink)] mb-2">
               Nama Paket *
             </label>
             <input
@@ -87,13 +106,13 @@ export function PackageFormModal({ isOpen, editing, onClose, onSubmit }: Props) 
               value={form.package_name}
               onChange={(e) => update('package_name', e.target.value)}
               placeholder="Misal: Bundling Bulanan (12 Sesi)"
-              className="w-full px-4 py-3 rounded-xl border border-[#E5E7EB] bg-[#F5F6FA] text-sm focus:outline-none focus:border-[#1A5EAA]"
+              className="inp"
             />
           </div>
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-sm font-semibold text-[#1A1F3C] mb-2">
+              <label className="block text-sm font-semibold text-[var(--ink)] mb-2">
                 Jumlah Sesi *
               </label>
               <input
@@ -103,11 +122,11 @@ export function PackageFormModal({ isOpen, editing, onClose, onSubmit }: Props) 
                 onChange={(e) =>
                   update('session_count', Number(e.target.value) || 1)
                 }
-                className="w-full px-4 py-3 rounded-xl border border-[#E5E7EB] bg-[#F5F6FA] text-sm focus:outline-none focus:border-[#1A5EAA]"
+                className="inp"
               />
             </div>
             <div>
-              <label className="block text-sm font-semibold text-[#1A1F3C] mb-2">
+              <label className="block text-sm font-semibold text-[var(--ink)] mb-2">
                 Berlaku (hari) *
               </label>
               <input
@@ -118,15 +137,15 @@ export function PackageFormModal({ isOpen, editing, onClose, onSubmit }: Props) 
                 onChange={(e) =>
                   update('validity_days', Number(e.target.value) || 1)
                 }
-                className="w-full px-4 py-3 rounded-xl border border-[#E5E7EB] bg-[#F5F6FA] text-sm focus:outline-none focus:border-[#1A5EAA]"
+                className="inp"
               />
-              <p className="text-xs text-[#9CA3AF] mt-1">Maks 35 hari</p>
+              <p className="text-xs text-[var(--mute)] mt-1">Maks 35 hari</p>
             </div>
           </div>
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-sm font-semibold text-[#1A1F3C] mb-2">
+              <label className="block text-sm font-semibold text-[var(--ink)] mb-2">
                 Kuota Reschedule
               </label>
               <input
@@ -137,53 +156,76 @@ export function PackageFormModal({ isOpen, editing, onClose, onSubmit }: Props) 
                 onChange={(e) =>
                   update('reschedule_quota', Number(e.target.value) || 0)
                 }
-                className="w-full px-4 py-3 rounded-xl border border-[#E5E7EB] bg-[#F5F6FA] text-sm focus:outline-none focus:border-[#1A5EAA]"
+                className="inp"
               />
             </div>
             <div>
-              <label className="block text-sm font-semibold text-[#1A1F3C] mb-2">
-                Harga (Rp) *
+              <label className="block text-sm font-semibold text-[var(--ink)] mb-2">
+                Max Tutor *
               </label>
               <input
                 type="number"
-                min={0}
-                value={form.price}
-                onChange={(e) => update('price', Number(e.target.value) || 0)}
-                className="w-full px-4 py-3 rounded-xl border border-[#E5E7EB] bg-[#F5F6FA] text-sm focus:outline-none focus:border-[#1A5EAA]"
+                min={1}
+                max={10}
+                value={form.max_tutors}
+                onChange={(e) =>
+                  update('max_tutors', Number(e.target.value) || 1)
+                }
+                className="inp"
               />
+              <p className="text-xs text-[var(--mute)] mt-1">
+                3-12 sesi: max 2 · Bulanan: max 4
+              </p>
             </div>
           </div>
 
           <div>
-            <label className="block text-sm font-semibold text-[#1A1F3C] mb-2">
+            <label className="block text-sm font-semibold text-[var(--ink)] mb-2">
+              Harga (Rp) *
+            </label>
+            <input
+              type="number"
+              min={0}
+              value={form.price}
+              onChange={(e) => update('price', Number(e.target.value) || 0)}
+              className="inp"
+            />
+          </div>
+
+          <div>
+            <label className="block text-sm font-semibold text-[var(--ink)] mb-2">
               Deskripsi
             </label>
             <textarea
               value={form.description}
               onChange={(e) => update('description', e.target.value)}
               rows={2}
-              className="w-full px-4 py-3 rounded-xl border border-[#E5E7EB] bg-[#F5F6FA] text-sm focus:outline-none focus:border-[#1A5EAA] resize-none"
+              className="inp resize-none"
             />
           </div>
 
           <div className="flex flex-wrap gap-4">
-            <label className="flex items-center gap-2 cursor-pointer">
+            <label className="flex items-center gap-2 cursor-pointer select-none">
               <input
                 type="checkbox"
                 checked={form.is_refundable}
                 onChange={(e) => update('is_refundable', e.target.checked)}
-                className="w-4 h-4 rounded"
+                className="w-4 h-4 rounded accent-[var(--blue)]"
               />
-              <span className="text-sm text-[#1A1F3C]">Bisa refund</span>
+              <span className="text-sm font-semibold text-[var(--ink)]">
+                Bisa refund
+              </span>
             </label>
-            <label className="flex items-center gap-2 cursor-pointer">
+            <label className="flex items-center gap-2 cursor-pointer select-none">
               <input
                 type="checkbox"
                 checked={form.is_active}
                 onChange={(e) => update('is_active', e.target.checked)}
-                className="w-4 h-4 rounded"
+                className="w-4 h-4 rounded accent-[var(--blue)]"
               />
-              <span className="text-sm text-[#1A1F3C]">Aktif</span>
+              <span className="text-sm font-semibold text-[var(--ink)]">
+                Aktif
+              </span>
             </label>
           </div>
 
@@ -192,27 +234,30 @@ export function PackageFormModal({ isOpen, editing, onClose, onSubmit }: Props) 
               type="button"
               onClick={onClose}
               disabled={saving}
-              className="flex-1 px-4 py-3 rounded-xl border border-[#E5E7EB] text-[#6B7280] font-semibold hover:bg-[#F5F6FA]"
+              className="btn flex-1 justify-center"
             >
               Batal
             </button>
             <button
               type="submit"
               disabled={saving}
-              className="flex-1 px-4 py-3 rounded-xl bg-[#1A5EAA] text-white font-semibold hover:bg-[#154A87] disabled:opacity-50 flex items-center justify-center gap-2"
+              className="btn btn-p flex-1 justify-center disabled:opacity-50"
             >
               {saving ? (
                 <>
-                  <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                  <Loader2 size={16} className="animate-spin" />
                   Menyimpan...
                 </>
               ) : (
-                'Simpan'
+                <>
+                  <Save size={16} />
+                  Simpan
+                </>
               )}
             </button>
           </div>
         </form>
       </div>
-    </div>
+    </div></Portal>
   );
 }

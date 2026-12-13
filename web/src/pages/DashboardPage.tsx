@@ -1,135 +1,144 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { Link } from 'react-router-dom';
+import { AlertCircle, Banknote, ChevronRight, GraduationCap, Loader2, ShoppingCart, Wallet } from 'lucide-react';
+import { PageHeader } from '../components/ui/PageHeader';
 import { StatCard } from '../components/ui/StatCard';
-import { supabase } from '../lib/supabase';
-import type { AdminStats } from '../types';
+import { fetchDashboardInput } from '../lib/api/dashboard';
+import type { ScheduleSession } from '../lib/api/orderAdmin';
+import { buildDashboard, type DashboardInput } from '../lib/dashboard';
+import { orderSaveMessage } from '../lib/orderInput';
+import { formatRupiah, todayWib } from '../lib/orderView';
+
+const date = (iso: string) => new Date(`${iso}T00:00:00`).toLocaleDateString('id-ID', { weekday: 'short', day: 'numeric', month: 'short' });
+
+function CardLink({ to, children }: { to: string; children: ReactNode }) {
+  return <Link to={to} className="block rounded-2xl hover:-translate-y-0.5 transition-transform">{children}</Link>;
+}
+
+function ActionRow({ to, label, count }: { to: string; label: string; count: number }) {
+  return (
+    <li>
+      <Link to={to} className="flex items-center gap-3 px-4 py-3 hover:bg-[var(--hov)]">
+        <span className="flex-1 font-semibold text-[var(--ink)]">{label}</span>
+        <span className="font-extrabold text-[var(--ink)]">{count}</span>
+        <ChevronRight size={16} className="text-[var(--mute)]" aria-hidden />
+      </Link>
+    </li>
+  );
+}
 
 export function DashboardPage() {
-  const [stats, setStats] = useState<AdminStats>({
-    totalBookings: 0,
-    totalRevenue: 0,
-    totalTutors: 0,
-    totalBuddies: 0,
-    pendingVerifications: 0,
-    pendingReschedules: 0,
-  });
-  const [loading, setLoading] = useState(true);
+  const [data, setData] = useState<DashboardInput<ScheduleSession> | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    async function loadStats() {
-      try {
-        const [bookings, tutors, buddies, pendingTutors, pendingResch, payments] =
-          await Promise.all([
-            supabase.from('bookings').select('*', { count: 'exact', head: true }),
-            supabase
-              .from('tutors')
-              .select('*', { count: 'exact', head: true })
-              .eq('verification_status', 'verified'),
-            supabase
-              .from('users')
-              .select('*', { count: 'exact', head: true })
-              .eq('role', 'buddy'),
-            supabase
-              .from('tutors')
-              .select('*', { count: 'exact', head: true })
-              .eq('verification_status', 'pending'),
-            supabase
-              .from('reschedules')
-              .select('*', { count: 'exact', head: true })
-              .eq('status', 'menunggu_admin'),
-            supabase.from('payments').select('amount').eq('status', 'success'),
-          ]);
-
-        const revenue =
-          payments.data?.reduce((sum, p) => sum + Number(p.amount ?? 0), 0) ?? 0;
-
-        setStats({
-          totalBookings: bookings.count ?? 0,
-          totalTutors: tutors.count ?? 0,
-          totalBuddies: buddies.count ?? 0,
-          pendingVerifications: pendingTutors.count ?? 0,
-          pendingReschedules: pendingResch.count ?? 0,
-          totalRevenue: revenue,
-        });
-      } catch (e) {
-        console.error('Failed to load stats', e);
-      } finally {
-        setLoading(false);
-      }
-    }
-
-    loadStats();
+  const load = useCallback(() => {
+    fetchDashboardInput()
+      .then((d) => {
+        setData(d);
+        setError(null);
+      })
+      .catch((e) => setError(orderSaveMessage(e)));
   }, []);
 
-  const formatRupiah = (n: number) =>
-    `Rp${n.toLocaleString('id-ID')}`;
+  useEffect(load, [load]);
 
-  if (loading) {
-    return (
-      <div className="flex items-center justify-center py-20">
-        <div className="w-10 h-10 border-4 border-[#1A5EAA] border-t-transparent rounded-full animate-spin" />
-      </div>
-    );
-  }
+  const today = todayWib();
+  const d = data ? buildDashboard(data, today) : null;
+  const nothingPending = d && d.overdueSessions === 0 && d.waitingLeads === 0 && d.expiring.length === 0;
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-[#1A1F3C]">Dashboard</h1>
-        <p className="text-sm text-[#6B7280] mt-1">
-          Ringkasan aktivitas Study Buddy
-        </p>
-      </div>
+      <PageHeader title="Dashboard" subtitle="Yang sedang berjalan dan yang perlu ditindaklanjuti." />
 
-      {/* Stats Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-        <StatCard
-          label="Total Booking"
-          value={stats.totalBookings}
-          icon="📅"
-          color="blue"
-        />
-        <StatCard
-          label="Total Pendapatan"
-          value={formatRupiah(stats.totalRevenue)}
-          icon="💰"
-          color="green"
-        />
-        <StatCard
-          label="Tutor Terverifikasi"
-          value={stats.totalTutors}
-          icon="👨‍🏫"
-          color="teal"
-        />
-        <StatCard
-          label="Total Buddy"
-          value={stats.totalBuddies}
-          icon="🎓"
-          color="blue"
-        />
-      </div>
-
-      {/* Action Required */}
-      <div>
-        <h2 className="text-lg font-bold text-[#1A1F3C] mb-3">
-          Perlu Tindakan
-        </h2>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <StatCard
-            label="Tutor Menunggu Verifikasi"
-            value={stats.pendingVerifications}
-            icon="⏳"
-            color="yellow"
-            subtitle="Perlu ditinjau"
-          />
-          <StatCard
-            label="Reschedule Menunggu Approval"
-            value={stats.pendingReschedules}
-            icon="🔄"
-            color="red"
-            subtitle="Perlu disetujui"
-          />
+      {error && (
+        <div role="alert" className="bg-[#FEE2E2] border border-[#FCA5A5] text-[#991B1B] text-sm rounded-xl p-4 flex flex-wrap items-center gap-2">
+          <AlertCircle size={18} className="shrink-0" />
+          <span>Dashboard tidak bisa dimuat: {error}</span>
+          <button type="button" onClick={load} className="btn ml-auto">Coba Lagi</button>
         </div>
-      </div>
+      )}
+
+      {!d && !error && (
+        <div className="flex items-center gap-2 text-[var(--mute)] font-semibold py-10">
+          <Loader2 className="animate-spin" size={18} /> Memuat ringkasan...
+        </div>
+      )}
+
+      {d && (
+        <>
+          <div className="grid grid-cols-1 sm:grid-cols-2 2xl:grid-cols-4 gap-4">
+            <CardLink to="/order">
+              <StatCard label="Order berjalan" value={d.activeOrders} icon={<ShoppingCart size={20} />} color="blue" />
+            </CardLink>
+            <CardLink to="/pembayaran">
+              <StatCard label="Belum diterima" value={formatRupiah(d.outstanding)} icon={<Wallet size={20} />} color="yellow" />
+            </CardLink>
+            <CardLink to="/pembayaran">
+              <StatCard label="Diterima bulan ini" value={formatRupiah(d.receivedThisMonth)} icon={<Banknote size={20} />} color="green" />
+            </CardLink>
+            <CardLink to="/tutors?tab=pelamar">
+              <StatCard label="Pelamar baru" value={d.newApplicants} icon={<GraduationCap size={20} />} color="teal" />
+            </CardLink>
+          </div>
+
+          <section className="space-y-2">
+            <h2 className="text-lg font-bold text-[var(--ink)]">Perlu ditindaklanjuti</h2>
+            {nothingPending ? (
+              <div className="card p-6 text-center text-[var(--mute)]">Tidak ada yang menunggu.</div>
+            ) : (
+              <ul className="card divide-y divide-[var(--line)] overflow-hidden">
+                {d.overdueSessions > 0 && <ActionRow to="/jadwal?tab=overdue" label="Sesi lewat yang belum ditandai" count={d.overdueSessions} />}
+                {d.waitingLeads > 0 && <ActionRow to="/orders" label="Calon pelanggan berstatus Pending" count={d.waitingLeads} />}
+                {d.expiring.length > 0 && (
+                  <li className="px-4 py-3 space-y-2">
+                    <p className="flex gap-3 font-semibold text-[var(--ink)]">
+                      <span className="flex-1">Order hampir atau sudah hangus</span>
+                      <span className="font-extrabold">{d.expiring.length}</span>
+                    </p>
+                    <ul className="space-y-1">
+                      {d.expiring.map((o) => (
+                        <li key={o.id} className="text-sm">
+                          <Link to={`/order/${o.id}`} className="font-bold text-[var(--blue)] hover:underline">{o.form_no}</Link>{' '}
+                          {o.buddy_name}: sisa {o.sessionsLeft} sesi,{' '}
+                          <span className={o.expired ? 'font-bold text-[#991B1B]' : 'text-[var(--mute)]'}>
+                            {o.expired ? 'hangus sejak' : 'berlaku sampai'} {date(o.valid_until)}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  </li>
+                )}
+              </ul>
+            )}
+          </section>
+
+          <section className="space-y-2">
+            <h2 className="text-lg font-bold text-[var(--ink)]">Sesi hari ini dan 7 hari ke depan</h2>
+            {d.upcoming.length === 0 ? (
+              <div className="card p-6 text-center text-[var(--mute)]">Belum ada sesi terjadwal.</div>
+            ) : (
+              <ul className="card divide-y divide-[var(--line)]">
+                {d.upcoming.map((s) => (
+                  <li key={s.id} className="px-4 py-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
+                    <span className="w-32 font-semibold text-[var(--ink)]">
+                      {s.session_date === today ? 'Hari ini' : date(s.session_date as string)}
+                    </span>
+                    <span className="w-20 text-[var(--mute)]">{s.start_time ? `${s.start_time.slice(0, 5)} ${s.tz ?? ''}` : '-'}</span>
+                    <span className="flex-1 min-w-[12rem]">
+                      <b className="text-[var(--ink)]">{s.order.buddy_name}</b> dengan {s.tutor_name ?? '-'}
+                      <span className="text-[var(--mute)]"> · {s.order.subject || s.order.service_name}</span>
+                    </span>
+                    <Link to={`/order/${s.order_id}`} className="font-bold text-[var(--blue)] hover:underline">{s.order.form_no}</Link>
+                    {s.meet_link && (
+                      <a href={s.meet_link} target="_blank" rel="noreferrer" className="font-semibold text-[var(--blue)] hover:underline">GMeet</a>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        </>
+      )}
     </div>
   );
 }
