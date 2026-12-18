@@ -3,6 +3,23 @@ import { supabase } from '../../lib/supabase';
 import { Link } from 'react-router-dom';
 import { Loader2, Star } from 'lucide-react';
 import { buildTutorOrderPath } from '../../lib/diagnostic/order';
+import { ADMIN_WA_NUMBER } from '../../lib/whatsapp';
+
+const WA_URL = `https://wa.me/${ADMIN_WA_NUMBER}?text=${encodeURIComponent('Halo admin Study Buddy, saya mau dicarikan tutor.')}`;
+const BUDGETS = [100, 150, 200];
+
+function WaCta({ children }: { children: string }) {
+  return (
+    <a
+      href={WA_URL}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="inline-flex items-center justify-center font-extrabold rounded-2xl py-2.5 px-5 text-sm bg-[var(--yel)] text-[var(--ink)] shadow-[0_4px_0_#B87A00] hover:-translate-y-0.5 active:translate-y-1 active:shadow-none transition-all"
+    >
+      {children}
+    </a>
+  );
+}
 
 const MAPEL_LABELS: Record<string, string> = {
   mtk: 'Matematika',
@@ -58,6 +75,18 @@ export function TutorFinder() {
           };
         });
         setTutors(formatted);
+        // Default filter diarahkan ke tutor pertama supaya hasil awal tidak kosong
+        const first = formatted[0];
+        if (first) {
+          const mapel = ['mtk', 'fis', 'ing'].find(m => first.mapel.some((x: string) => x.toLowerCase().includes(m)));
+          const jenjang = ['smp', 'sma'].find(j => first.jenjang.some((x: string) => x.toLowerCase().includes(j)));
+          const budget = BUDGETS.find(b => b >= +first.price);
+          setFilter(f => ({
+            mapel: mapel ?? f.mapel,
+            jenjang: jenjang ?? f.jenjang,
+            budget: budget ? String(budget) : f.budget,
+          }));
+        }
       }
       setLoading(false);
     };
@@ -101,6 +130,12 @@ export function TutorFinder() {
           </div>
         </div>
 
+        {!loading && tutors.length === 0 ? (
+          <div className="rounded-[2rem] border-2 border-[var(--line)] p-6 md:p-8 bg-[var(--bg)] flex flex-wrap items-center justify-between gap-4">
+            <p className="font-bold text-[var(--ink)] max-w-xl">Ceritakan mapel, jenjang, dan budget kamu. Admin akan mencarikan tutor yang paling cocok lewat WhatsApp.</p>
+            <WaCta>Chat admin di WhatsApp</WaCta>
+          </div>
+        ) : (
         <div className="rounded-[2rem] border-2 border-[var(--line)] p-5 md:p-8 bg-[var(--bg)]">
           {/* FILTERS */}
           <div className="grid md:grid-cols-3 gap-6 mb-8">
@@ -152,21 +187,22 @@ export function TutorFinder() {
           </div>
 
           {/* RESULT TEXT */}
-          <p className="font-bold mb-5 text-[var(--ink)]">
-            {filteredTutors.length > 0
-              ? `${filteredTutors.length} tutor cocok`
-              : 'Belum ada yang pas, coba naikkan budget'} untuk {MAPEL_LABELS[filter.mapel]} · {MAPEL_LABELS[filter.jenjang]} · ≤ {filter.budget}rb
-          </p>
+          {!loading && (
+            <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+              <p className="font-bold text-[var(--ink)]">
+                {filteredTutors.length > 0
+                  ? `${filteredTutors.length} tutor cocok untuk ${MAPEL_LABELS[filter.mapel]} · ${MAPEL_LABELS[filter.jenjang]} · ≤ ${filter.budget}rb`
+                  : `Belum ada tutor publik untuk ${MAPEL_LABELS[filter.mapel]} · ${MAPEL_LABELS[filter.jenjang]} · ≤ ${filter.budget}rb. Admin bisa carikan lewat WhatsApp.`}
+              </p>
+              {filteredTutors.length === 0 && <WaCta>Minta dicarikan tutor</WaCta>}
+            </div>
+          )}
 
           {/* TUTOR CARDS */}
           {loading ? (
              <div className="flex justify-center py-10">
                <Loader2 className="animate-spin text-[var(--blue)]" size={32} />
              </div>
-          ) : tutors.length === 0 ? (
-            <div className="text-center py-10 text-[var(--mute)] font-semibold">
-              Belum ada tutor unggulan yang ditambahkan.
-            </div>
           ) : (
             <div className="grid md:grid-cols-3 gap-6 items-start">
               {tutors.map((t, i) => {
@@ -211,6 +247,7 @@ export function TutorFinder() {
             </div>
           )}
         </div>
+        )}
       </div>
     </section>
   );

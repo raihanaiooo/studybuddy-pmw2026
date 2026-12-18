@@ -12,7 +12,8 @@ export function Testimonials() {
         .select('*')
         .eq('is_published', true)
         .limit(3); // Ambil maksimal 3 untuk landing page
-      if (data) setTestimonials(data);
+      // Buang placeholder/uji coba (isi terlalu pendek) supaya tidak tampil di publik
+      if (data) setTestimonials(data.filter(t => typeof t.content === 'string' && t.content.trim().length >= 25));
     };
     fetchTestimonials();
   }, []);
