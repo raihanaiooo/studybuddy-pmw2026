@@ -1,7 +1,9 @@
 import { Logo } from '../ui/Logo';
 import { Link } from 'react-router-dom';
+import { useTestimonials } from '../../hooks/useTestimonials';
 
 export function Navbar() {
+  const hasTestimonials = useTestimonials().length > 0;
   return (
     <header className="sticky top-0 z-40 border-b border-[var(--line)] bg-[var(--bg)]/90 backdrop-blur-md">
       <nav className="max-w-6xl mx-auto px-5 h-16 flex items-center justify-between">
@@ -11,7 +13,7 @@ export function Navbar() {
         <div className="hidden md:flex items-center gap-8 font-semibold text-[var(--mute)]">
           <a className="hover:text-[var(--ink)] transition" href="#tutor">Cari Tutor</a>
           <a className="hover:text-[var(--ink)] transition" href="#oprec">Info Oprec</a>
-          <a className="hover:text-[var(--ink)] transition" href="#testimoni">Testimoni</a>
+          {hasTestimonials && <a className="hover:text-[var(--ink)] transition" href="#testimoni">Testimoni</a>}
         </div>
         {/* Gunakan style manual, bukan .btn */}
         <a
