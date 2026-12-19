@@ -64,6 +64,7 @@ export function Hero({ previewData }: { previewData?: any }) {
               Lihat rekomendasi tutor
             </a>
           </div>
+          <p className="mt-4 text-sm text-[var(--mute)]">Syarat sesi percobaan gratis dijelaskan admin lewat WhatsApp.</p>
         </div>
 
         {/* Bagian Mockup HP / Gambar */}

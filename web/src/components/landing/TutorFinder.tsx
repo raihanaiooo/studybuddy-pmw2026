@@ -100,15 +100,17 @@ export function TutorFinder() {
     +t.price <= +filter.budget
   );
 
+  const noTutors = !loading && tutors.length === 0;
+
   return (
     <section id="tutor" className="py-20 md:py-28 bg-[var(--card)]">
       <div className="max-w-6xl mx-auto px-5">
         <div className="grid md:grid-cols-12 gap-8 mb-12">
           <h2 className="md:col-span-7 text-4xl md:text-6xl font-extrabold leading-[1.02] text-[var(--ink)]">
-            Sistem kami memilih tutor, kamu tinggal belajar.
+            {noTutors ? 'Admin mencarikan tutor yang cocok untukmu.' : 'Sistem kami memilih tutor, kamu tinggal belajar.'}
           </h2>
           <p className="md:col-span-4 md:col-start-9 text-[var(--mute)] leading-relaxed self-end">
-            Isi tiga hal saja. Study Buddy mencocokkan gaya mengajar, jadwal, dan harga, lalu mengurutkan tutor dari yang paling pas.
+            {noTutors ? 'Ceritakan mapel, jenjang, dan budget kamu. Admin mencocokkan dengan tutor yang tersedia, lalu menghubungimu lewat WhatsApp.' : 'Isi tiga hal saja. Study Buddy mencocokkan gaya mengajar, jadwal, dan harga, lalu mengurutkan tutor dari yang paling pas.'}
           </p>
         </div>
 

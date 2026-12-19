@@ -25,6 +25,7 @@ import { TutorApplyPage } from './pages/TutorApplyPage';
 import { SetPasswordPage } from './pages/tutor-portal/SetPasswordPage';
 import { TutorHomePage } from './pages/tutor-portal/TutorHomePage';
 import { TutorRoute } from './components/TutorRoute';
+import { PrivacyPage } from './pages/PrivacyPage';
 import { GlobalUIManager } from './components/ui/GlobalUiManager';
 
 function App() {
@@ -39,6 +40,7 @@ function App() {
         <Route path="/tes-english" element={<DiagnosticTestPage />} />
         <Route path="/tes-utbk" element={<UtbkTestPage />} />
         <Route path="/daftar-tutor" element={<TutorApplyPage />} />
+        <Route path="/privasi" element={<PrivacyPage />} />
         <Route path="/login" element={<LoginPage />} />
         <Route path="/tutor" element={<TutorRoute><TutorHomePage /></TutorRoute>} />
         <Route path="/tutor/buat-password" element={<SetPasswordPage />} />
