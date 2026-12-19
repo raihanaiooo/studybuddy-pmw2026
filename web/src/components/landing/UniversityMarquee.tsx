@@ -17,12 +17,16 @@ export function UniversityMarquee() {
 
   if (unis.length === 0) return null;
 
-  const marqueeItems = [...unis, ...unis]; // Duplikasi agar loop mulus
+  // Dengan sedikit kampus, marquee meninggalkan celah kosong: tampilkan statis di tengah.
+  const isStatic = unis.length < 6;
+  const marqueeItems = isStatic ? unis : [...unis, ...unis]; // Duplikasi agar loop mulus
 
   return (
     <section className="py-14 overflow-hidden border-y border-[var(--line)] bg-[var(--card)]">
-      <p className="text-center font-bold text-[var(--mute)] mb-6 px-5">Tutor kami datang dari kampus-kampus ini</p>
-      <div className="animate-marquee" aria-hidden="true">
+      <p className="text-center font-bold text-[var(--mute)] mb-6 px-5">
+        {unis.length === 1 ? 'Tutor kami datang dari kampus ini' : 'Tutor kami datang dari kampus-kampus ini'}
+      </p>
+      <div className={isStatic ? 'flex flex-wrap justify-center gap-4 px-5' : 'animate-marquee'} aria-hidden={isStatic ? undefined : true}>
         {marqueeItems.map((u, i) => (
           <div key={`${u.id}-${i}`} className="flex items-center gap-3 rounded-2xl border-2 border-[var(--line)] bg-[var(--bg)] px-4 py-3 shrink-0">
             {u.logo_url ? (
