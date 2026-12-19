@@ -16,11 +16,11 @@ const ORIGIN_NOTE: Record<'english' | 'utbk', string> = {
 };
 
 /** Tautan wa.me ke admin dengan pesan template; `tes` menambahkan konteks tes asal order. */
-export function buildAdminWaUrl(order: OrderSummary, tes: TestOrigin): string {
+export function buildAdminWaUrl(order: OrderSummary, tes: TestOrigin, number: string = ADMIN_WA_NUMBER): string {
   const text =
     `Halo admin Study Buddy, saya ${order.nama} ingin les ${order.mapel} jenjang ${order.jenjang}.` +
     (order.tutor ? ` Saya tertarik dengan tutor ${order.tutor}.` : '') +
     (tes ? ORIGIN_NOTE[tes] : '') +
     ' Mohon info langkah selanjutnya, ya. Terima kasih!';
-  return `https://wa.me/${ADMIN_WA_NUMBER}?text=${encodeURIComponent(text)}`;
+  return `https://wa.me/${number}?text=${encodeURIComponent(text)}`;
 }

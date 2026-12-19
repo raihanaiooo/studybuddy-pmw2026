@@ -1,3 +1,4 @@
+import { Logo } from '../components/ui/Logo';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { CheckCircle2, FileText, Loader2 } from 'lucide-react';
@@ -165,8 +166,8 @@ export function TutorApplyPage() {
     <PublicLayout>
       <header className="border-b border-[var(--line)] bg-[var(--bg)]/90">
         <div className="max-w-3xl mx-auto px-5 h-16 flex items-center justify-between">
-          <Link to="/" className="text-xl font-extrabold tracking-tight text-[var(--ink)]">
-            Study<span className="text-[var(--blue)]">Buddy</span>
+          <Link to="/" className="flex items-center">
+            <Logo size={32} />
           </Link>
           <Link to="/" className="text-sm font-bold text-[var(--mute)] hover:text-[var(--ink)]">
             Kembali ke beranda

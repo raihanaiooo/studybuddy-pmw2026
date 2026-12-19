@@ -1,3 +1,5 @@
+import { DEFAULT_BUSINESS } from '../../lib/business';
+import { fetchPublicBusiness } from '../../lib/api/settings';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { submitOrder } from '../../lib/api/orders';
@@ -54,9 +56,15 @@ export function OrderForm() {
     }
   }
 
+  // diambil lebih dulu agar window.open tetap dipanggil langsung dari klik (tidak diblokir popup)
+  const [adminWa, setAdminWa] = useState(DEFAULT_BUSINESS.admin_wa);
+  useEffect(() => {
+    fetchPublicBusiness().then((b) => setAdminWa(b.admin_wa)).catch(() => {});
+  }, []);
+
   function handleWA() {
     if (!successData) return;
-    window.open(buildAdminWaUrl(successData, !fromTest.attemptId ? null : fromTest.subject === UTBK_SUBJECT ? 'utbk' : 'english'), '_blank');
+    window.open(buildAdminWaUrl(successData, !fromTest.attemptId ? null : fromTest.subject === UTBK_SUBJECT ? 'utbk' : 'english', adminWa), '_blank');
   }
 
   return (

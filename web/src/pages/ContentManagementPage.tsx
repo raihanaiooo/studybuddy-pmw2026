@@ -51,7 +51,7 @@ export function ContentManagementPage() {
       const fallback = {
         id: '00000000-0000-0000-0000-000000000000',
         headline: 'Belajar sama kakak kampus yang benar-benar paham.',
-        subheadline: 'Pilih tutor privat dari UI, ITB, UGM...',
+        subheadline: 'Pilih tutor privat dari mahasiswa kampus terbaik.',
         sticker_1_text: '🎯 Cocok 98%',
         sticker_2_text: 'Trial dulu, gratis!',
         hero_image_url: ''

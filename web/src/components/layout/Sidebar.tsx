@@ -1,3 +1,4 @@
+import { Logo } from '../ui/Logo';
 import { NavLink } from 'react-router-dom';
 import { LayoutDashboard, ShoppingCart, CalendarDays, UserPlus, GraduationCap, FileText, Settings, ClipboardCheck, Wallet, BarChart3, Banknote } from 'lucide-react';
 import type { ReactNode } from 'react';
@@ -32,7 +33,7 @@ export function Sidebar({ isOpen, collapsed, onClose }: SidebarProps) {
 
         {/* Logo Area */}
         <div className="h-14 flex items-center gap-2.5 px-4 border-b border-[var(--line)]">
-          <span className="w-8 h-8 rounded-lg bg-[var(--blue)] text-white grid place-items-center font-extrabold text-sm">SB</span>
+          <Logo size={32} wordmark={false} />
           <div className="leading-tight">
             <p className="font-extrabold text-[var(--ink)]">Study Buddy</p>
             <p className="text-xs text-[var(--mute)]">Admin Panel</p>

@@ -1,3 +1,7 @@
+import { useEffect, useState } from 'react';
+import { Logo } from '../ui/Logo';
+import { fetchBusinessOrDefault } from '../../lib/api/settings';
+import { DEFAULT_BUSINESS } from '../../lib/business';
 import { buildSlip, type Payroll } from '../../lib/payslip';
 import { formatRupiah } from '../../lib/orderView';
 import { formatPeriod } from '../../lib/payroll';
@@ -9,10 +13,14 @@ const judul = 'font-bold text-[#1F4E79]';
 
 export function Payslip({ payroll }: { payroll: Payroll }) {
   const slip = buildSlip(payroll);
+  const [info, setInfo] = useState(DEFAULT_BUSINESS);
+  useEffect(() => {
+    fetchBusinessOrDefault().then(setInfo);
+  }, []);
   return (
     <article className="print-area card p-5 space-y-5 print:p-0 print:space-y-3 text-sm text-[var(--ink)]">
       <header className="text-center">
-        <p className="text-xl font-extrabold text-[#1F4E79]">STUDY BUDDY</p>
+        <div className="flex justify-center"><Logo size={48} /></div>
         <p className="font-bold">SLIP PEMBAYARAN GAJI TUTOR</p>
         <p className="text-xs italic text-[var(--mute)]">Dokumen ini berfungsi sebagai pencocokan data (rekonsiliasi) hak tutor dan riwayat transfer.</p>
       </header>
@@ -69,14 +77,13 @@ export function Payslip({ payroll }: { payroll: Payroll }) {
       <footer className="flex flex-wrap items-end justify-between gap-4 pt-2">
         <div className="text-xs">
           <p>Keterangan:</p>
-          <p>- Mohon periksa kembali kesesuaian data sesi di atas.</p>
-          <p>- Bukti transfer dilampirkan bersama dokumen ini.</p>
+          {info.slip_note.split('\n').filter(Boolean).map((line, i) => <p key={i}>- {line}</p>)}
         </div>
         <div className="text-center w-52 ml-auto">
           <p>Mengetahui,</p>
           {/* ruang cap dan tanda tangan manual */}
           <div className="h-20 print:h-16" />
-          <p>Dhimas Rhobi</p>
+          <p>{info.slip_signer}</p>
           <p className="font-bold">Manajemen Study Buddy</p>
         </div>
       </footer>

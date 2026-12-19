@@ -22,6 +22,9 @@ import { DiagnosticTestPage } from './pages/DiagnosticTestPage';
 import { DiagnosticAdminPage } from './pages/DiagnosticAdminPage';
 import { UtbkTestPage } from './pages/UtbkTestPage';
 import { TutorApplyPage } from './pages/TutorApplyPage';
+import { SetPasswordPage } from './pages/tutor-portal/SetPasswordPage';
+import { TutorHomePage } from './pages/tutor-portal/TutorHomePage';
+import { TutorRoute } from './components/TutorRoute';
 import { GlobalUIManager } from './components/ui/GlobalUiManager';
 
 function App() {
@@ -37,6 +40,8 @@ function App() {
         <Route path="/tes-utbk" element={<UtbkTestPage />} />
         <Route path="/daftar-tutor" element={<TutorApplyPage />} />
         <Route path="/login" element={<LoginPage />} />
+        <Route path="/tutor" element={<TutorRoute><TutorHomePage /></TutorRoute>} />
+        <Route path="/tutor/buat-password" element={<SetPasswordPage />} />
 
         {/* ADMIN ROUTES (Pakai Sidebar Admin) */}
         <Route

@@ -8,7 +8,7 @@ export const TEMPLATE_INFO: Record<TemplateKey, { label: string; hint: string; p
   tagihan: {
     label: 'Pesan tagihan',
     hint: 'Dipakai tombol Ingatkan di menu Pembayaran.',
-    placeholders: ['buddy', 'fo', 'layanan', 'sisa'],
+    placeholders: ['buddy', 'fo', 'layanan', 'sisa', 'rekening'],
   },
   info_kelas: {
     label: 'Info kelas',

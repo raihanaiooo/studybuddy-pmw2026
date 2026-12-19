@@ -16,6 +16,7 @@ import { VerificationBadge } from '../../components/tutor/VerificationBadge';
 import { DocumentPreview } from '../../components/tutor/DocumentPreview';
 import { VerificationModal } from '../../components/tutor/VerificationModal';
 import { TutorEditModal } from '../../components/tutor/TutorEditModal';
+import { TutorAccountCard } from '../../components/tutor/TutorAccountCard';
 import { backTabFor } from '../../lib/tutorTabs';
 
 export function TutorDetailPage() {
@@ -23,6 +24,7 @@ export function TutorDetailPage() {
   const { tutor, documents, priv, loading, error, updating, verify, reload } =
     useTutorDetail(id);
   const [editing, setEditing] = useState(false);
+  const [invited, setInvited] = useState(false); // memuat ulang halaman akan menghapus tautan yang baru dibuat
   const [modal, setModal] = useState<'approve' | 'reject' | 'revoke' | null>(null);
   const location = useLocation();
   const backTo = `/tutors?tab=${backTabFor(location.state, tutor?.verification_status)}`;
@@ -209,6 +211,8 @@ export function TutorDetailPage() {
           <div><p className="text-xs text-[var(--mute)] mb-1">Rekening / e-wallet</p><p className="text-[var(--ink)]">{priv.payout_account || '-'}</p></div>
         </div>
       </div>
+
+      <TutorAccountCard key={tutor.id} tutorId={tutor.id} name={tutor.full_name} whatsapp={priv.whatsapp} hasAccount={Boolean(tutor.user_id) || invited} onInvited={() => setInvited(true)} />
 
       {/* Dokumen */}
       <div className="space-y-3">

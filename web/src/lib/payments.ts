@@ -68,8 +68,8 @@ export function searchRows<T extends { form_no: string; buddy_name: string }>(ro
   return rows.filter((r) => !q || `${r.form_no} ${r.buddy_name}`.toLowerCase().includes(q));
 }
 
-export function reminderUrl(bill: Bill, template: string = DEFAULT_TEMPLATES.tagihan): string | null {
+export function reminderUrl(bill: Bill, template: string = DEFAULT_TEMPLATES.tagihan, rekening = ''): string | null {
   return waLink(bill.whatsapp, fillTemplate(template, {
-    buddy: bill.buddy_name, fo: bill.form_no, layanan: bill.service_name, sisa: formatRupiah(bill.remaining),
+    buddy: bill.buddy_name, fo: bill.form_no, layanan: bill.service_name, sisa: formatRupiah(bill.remaining), rekening,
   }));
 }

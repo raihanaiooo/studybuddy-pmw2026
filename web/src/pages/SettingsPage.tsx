@@ -1,3 +1,5 @@
+import { BusinessPanel } from '../components/settings/BusinessPanel';
+import { AuditPanel } from '../components/settings/AuditPanel';
 import { useState } from 'react';
 import { PageHeader } from '../components/ui/PageHeader';
 import { ExportPanel } from '../components/settings/ExportPanel';
@@ -9,6 +11,8 @@ const TABS = [
   { key: 'layanan', label: 'Layanan & Harga', Panel: ServicesPanel },
   { key: 'aturan', label: 'Aturan', Panel: RulesPanel },
   { key: 'template', label: 'Template WA', Panel: TemplatesPanel },
+  { key: 'bisnis', label: 'Info Bisnis', Panel: BusinessPanel },
+  { key: 'log', label: 'Log Aktivitas', Panel: AuditPanel },
   { key: 'ekspor', label: 'Ekspor Data', Panel: ExportPanel },
 ];
 
