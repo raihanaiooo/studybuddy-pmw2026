@@ -1,21 +1,8 @@
-import { useEffect, useState } from 'react';
 import { Star } from 'lucide-react';
-import { supabase } from '../../lib/supabase';
+import { useTestimonials } from '../../hooks/useTestimonials';
 
 export function Testimonials() {
-  const [testimonials, setTestimonials] = useState<any[]>([]);
-
-  useEffect(() => {
-    const fetchTestimonials = async () => {
-      const { data } = await supabase
-        .from('testimonials')
-        .select('*')
-        .eq('is_published', true)
-        .limit(3); // Ambil maksimal 3 untuk landing page
-      if (data) setTestimonials(data);
-    };
-    fetchTestimonials();
-  }, []);
+  const testimonials = useTestimonials();
 
   if (testimonials.length === 0) return null; // Sembunyikan jika kosong
 

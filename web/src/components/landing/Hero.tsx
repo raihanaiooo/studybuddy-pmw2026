@@ -25,7 +25,7 @@ export function Hero({ previewData }: { previewData?: any }) {
   // Urutan prioritas: preview CMS, data dari database, lalu teks bawaan. Kolom kosong jatuh ke bawaan.
   const fallback = {
     headline: 'Belajar sama kakak kampus yang benar-benar paham.',
-    subheadline: 'Pilih tutor privat dari UI, ITB, UGM dan kampus top lainnya. Cocok dengan mapel, jenjang, dan budget kamu — bukan sekadar yang kosong jadwalnya.',
+    subheadline: 'Pilih tutor privat dari mahasiswa kampus terbaik. Cocok dengan mapel, jenjang, dan budget kamu — bukan sekadar yang kosong jadwalnya.',
     sticker_1_text: '🎯 Cocok 98%',
     sticker_2_text: 'Trial dulu, gratis!',
     hero_image_url: ''
@@ -45,7 +45,7 @@ export function Hero({ previewData }: { previewData?: any }) {
         <div className="md:col-span-8 relative z-10">
           <p className="inline-flex items-center gap-2 bg-[var(--card)] border-2 border-[var(--line)] rounded-full pl-2 pr-4 py-1 font-bold text-sm mb-7 text-[var(--ink)]">
             <span className="w-6 h-6 rounded-full bg-[var(--yel)] grid place-items-center text-xs text-[var(--ink)]">★</span>
-            1.200+ siswa sudah punya Buddy belajar
+            Trial pertama gratis · tutor mahasiswa
           </p>
 
           <h1 className="font-extrabold leading-[.95] text-[3.1rem] sm:text-7xl lg:text-[6.2rem] text-[var(--ink)]">
@@ -82,6 +82,7 @@ export function Hero({ previewData }: { previewData?: any }) {
                       <p className="font-extrabold text-lg leading-tight">Cari Buddy belajar?</p>
                     </div>
                     <div className="p-3 space-y-2.5">
+                      <p className="text-[10px] font-extrabold uppercase tracking-wide text-[var(--mute)]">Contoh tampilan</p>
                       <div className="flex gap-1.5 text-[11px] font-bold text-[var(--ink)]">
                         <span className="bg-[var(--yel)] rounded-full px-2.5 py-1">Matematika</span>
                         <span className="bg-[var(--card)] rounded-full px-2.5 py-1">SMA</span>
