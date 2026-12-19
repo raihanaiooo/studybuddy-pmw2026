@@ -72,7 +72,7 @@ export function OrderForm() {
       <div className="max-w-6xl mx-auto px-5 grid md:grid-cols-12 gap-10">
         <div className="md:col-span-5">
           <h2 className="text-4xl md:text-6xl font-extrabold leading-[1.02] text-[var(--ink)]">Mulai dari satu form kecil.</h2>
-          <p className="mt-5 text-[var(--mute)] leading-relaxed max-w-sm">Isi data singkat, admin kami menghubungi lewat WhatsApp dan menawarkan tutor yang paling cocok. Sesi percobaan gratis.</p>
+          <p className="mt-5 text-[var(--mute)] leading-relaxed max-w-sm">Isi data singkat, admin kami menghubungi lewat WhatsApp dan menawarkan tutor yang paling cocok. Sesi percobaan gratis, syaratnya dijelaskan admin saat menghubungimu.</p>
         </div>
 
         {successData ? (

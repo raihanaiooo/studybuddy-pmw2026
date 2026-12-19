@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { Logo } from '../ui/Logo';
 import { fetchPublicBusiness } from '../../lib/api/settings';
 import { DEFAULT_BUSINESS, displayWa } from '../../lib/business';
@@ -25,9 +26,10 @@ export function Footer() {
           {hasTestimonials && <a className="block transition hover:opacity-70" href="#testimoni">Testimoni</a>}
         </div>
         <div className="md:col-span-3 font-semibold space-y-2 text-[#9AA3BD]">
-          <p>{info.email}</p><p>WhatsApp: {displayWa(info.admin_wa)}</p><p>{info.hours}</p>
+          <p>{info.email}</p><p><a className="hover:text-[var(--yel)] transition" href="https://www.instagram.com/friendlystudybuddy" target="_blank" rel="noopener noreferrer">Instagram: @friendlystudybuddy</a></p><p>WhatsApp: {displayWa(info.admin_wa)}</p><p>{info.hours}</p>
         </div>
       </div>
+      <p className="text-center text-sm px-5 pb-2 text-[#9AA3BD]"><Link className="underline hover:text-white" to="/privasi">Kebijakan privasi</Link></p>
       <p className="text-center text-sm px-5 text-[#9AA3BD]">Didukung oleh Program Mahasiswa Wirausaha Politeknik Negeri Bandung</p>
       <p className="text-center text-sm pb-8 text-[#9AA3BD]">© 2026 Study Buddy.</p>
     </footer>
